@@ -1,0 +1,121 @@
+:root {
+  /* BLUE */
+  --blue-100: #8CC5F4;
+  --blue-500: #006CDC;
+  --blue-900: #002C5B;
+  --blue-50: #E1EFFB;
+  --blue-400: #2499EC;
+  --blue-800: #004E9F;
+
+  /* RED */
+  --red-100: #F5A9A7;
+  --red-500: #DD161D;
+  --red-900: #5A0C0D;
+  --red-50: #FCE8E8;
+  --red-400: #EA6766;
+  --red-800: #9B1215;
+
+  /* YELLOW */
+  --yellow-100: #F9E59A;
+  --yellow-500: #EAC31B;
+  --yellow-900: #614D00;
+  --yellow-50: #FDF8E5;
+  --yellow-400: #F9E59A;
+  --yellow-800: #A88700;
+
+  /* ORANGE */
+  --orange-100: #FFD39D;
+  --orange-500: #FF9200;
+  --orange-900: #6D3B00;
+  --orange-50: #FFF4E5;
+  --orange-400: #FFB24F;
+  --orange-800: #BE6700;
+
+  /* CORAL */
+  --coral-100: #FFB7A2;
+  --coral-500: #FF4500;
+  --coral-900: #6F1C03;
+  --coral-50: #FFECE7;
+  --coral-400: #FF815A;
+  --coral-800: #C13100;
+
+  /* SCARLET */
+  --scarlet-100: #FFA3A6;
+  --scarlet-500: #FF0004;
+  --scarlet-900: #700009;
+  --scarlet-50: #FFE7E8;
+  --scarlet-400: #FF5961;
+  --scarlet-800: #C30008;
+
+  /* PINK */
+  --pink-100: #FFA3C6;
+  --pink-500: #FF006E;
+  --pink-900: #70002D;
+  --pink-50: #FFE7EF;
+  --pink-400: #FF5B9A;
+  --pink-800: #C3004E;
+
+  /* MAGENTA */
+  --magenta-100: #F5A9FF;
+  --magenta-500: #DD13FF;
+  --magenta-900: #5A0C6A;
+  --magenta-50: #FCE8FF;
+  --magenta-400: #EA66FF;
+  --magenta-800: #9B10B9;
+
+  /* PURPLE */
+  --purple-100: #D2AAFF;
+  --purple-500: #8C2CFF;
+  --purple-900: #39126A;
+  --purple-50: #F3E9FF;
+  --purple-400: #B06DFF;
+  --purple-800: #631FB9;
+
+  /* CYAN */
+  --cyan-100: #9DE3FF;
+  --cyan-500: #00B8FF;
+  --cyan-900: #004A69;
+  --cyan-50: #E6F8FF;
+  --cyan-400: #47CEFF;
+  --cyan-800: #0081B7;
+
+  /* TURQUOISE */
+  --turquoise-100: #A0FCFF;
+  --turquoise-500: #00F9FF;
+  --turquoise-900: #006467;
+  --turquoise-50: #E7FFFF;
+  --turquoise-400: #3DFCFF;
+  --turquoise-800: #00AFB4;
+
+  /* MINT */
+  --mint-100: #A0FFE5;
+  --mint-500: #00FFBE;
+  --mint-900: #00684C;
+  --mint-50: #E8FFF8;
+  --mint-400: #38FFD1;
+  --mint-800: #00B585;
+
+  /* GREEN */
+  --green-100: #B6FA99;
+  --green-500: #02F200;
+  --green-900: #0E6100;
+  --green-50: #ECFDE5;
+  --green-400: #79F63E;
+  --green-800: #10AA00;
+
+  /* LIME */
+  --lime-100: #E0FB9B;
+  --lime-500: #B2F500;
+  --lime-900: #476300;
+  --lime-50: #F7FDE5;
+  --lime-400: #C9F742;
+  --lime-800: #7DAB00;
+
+  /* GRAY */
+  --gray-100: #A2A2A2;
+  --gray-500: #484847;
+  --gray-900: #1A1A19;
+  --gray-50: #E7E7E7;
+  --gray-400: #767675;
+  --gray-800: #303030;
+}

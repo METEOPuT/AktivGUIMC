@@ -1,0 +1,50 @@
+﻿:root {
+  /* Основные цвета интерфейса */
+  --color-primary: var(--blue-500);
+  --color-primary-hover: var(--blue-800);
+
+  /* Фоны */
+  --color-background: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: var(--gray-50);
+
+  /* Текст */
+  --color-text: var(--gray-900);
+  --color-text-secondary: var(--gray-400);
+  --color-text-inverse: #FFFFFF;
+
+  /* Границы */
+  --color-border: #E7E7E7;
+
+  /* Состояния */
+  --color-success: var(--green-900);
+  --color-warning: var(--yellow-900);
+  --color-danger: var(--red-500);
+  --color-info: var(--blue-500);
+
+  /* Типографика */
+  font-family: Arial, sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+}
