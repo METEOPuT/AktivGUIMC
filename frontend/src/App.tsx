@@ -1,9 +1,7 @@
-﻿function App() {
-  return (
-    <main>
-      <h1>Актив</h1>
-    </main>
-  )
+﻿import { ApplyPage } from './pages/ApplyPage';
+
+function App() {
+  return <ApplyPage />;
 }
 
-export default App
+export default App;
