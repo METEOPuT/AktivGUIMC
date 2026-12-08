@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import './ApplyPage.css';
 
-const API_URL = 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 type FieldName =
   | 'surname'

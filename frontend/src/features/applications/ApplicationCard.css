@@ -1,0 +1,62 @@
+.application-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.application-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.application-card__header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+.application-card__date {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.application-card__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.application-card__fields div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.application-card__fields dt {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.application-card__fields dd {
+  margin: 0;
+  font-size: 14px;
+  text-align: right;
+  word-break: break-word;
+}
+
+.application-card__fields a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.application-card__fields a:hover {
+  text-decoration: underline;
+}

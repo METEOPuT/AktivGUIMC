@@ -1,0 +1,121 @@
+.applications-page {
+  min-height: 100vh;
+  padding: 48px 20px;
+  background: var(--color-background);
+}
+
+/* Общее правило для всех широких блоков */
+.applications-page__header,
+.swimlane--default,
+.swimlanes-container,
+.applications-page__footer {
+  width: 100%;
+  max-width: 1600px; 
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.applications-page__header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  color: var(--color-text);
+}
+
+.applications-page__header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.applications-page__status {
+  max-width: 1600px; /* Заменил 1100 на 1600 */
+  margin: 0 auto;
+  color: var(--color-text-secondary);
+}
+
+/* Убрал max-width и margin, чтобы сетка заполняла родителя */
+.applications-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 600px) {
+  .applications-page {
+    padding: 20px 12px;
+  }
+}
+
+/* Контейнер для двух колонок */
+.swimlanes-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 24px; /* Оставил только верхний отступ */
+}
+
+/* Общие стили для зон */
+.swimlane {
+  min-height: 200px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px dashed var(--color-border);
+  background: var(--color-surface);
+  transition: all 0.2s;
+  /* Важно: чтобы карточки не вылезали за пределы зоны при сжатии */
+  min-width: 0; 
+}
+
+.swimlane__title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+/* Исходная зона (Входящие) */
+.swimlane--default {
+  margin-bottom: 24px; /* Оставил только нижний отступ */
+}
+
+/* Зеленая зона */
+.swimlane--approve {
+  border-color: var(--color-success);
+  background: var(--color-success-bg, #f0fdf4);
+}
+.swimlane--approve .swimlane__title {
+  color: var(--color-success);
+}
+
+/* Красная зона */
+.swimlane--reject {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg, #fef2f2);
+}
+.swimlane--reject .swimlane__title {
+  color: var(--color-danger);
+}
+
+/* Курсор перетаскивания */
+[draggable="true"] {
+  cursor: grab;
+}
+[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* Футер с кнопкой */
+.applications-page__footer {
+  margin-top: 32px;
+  text-align: right;
+}
+
+.applications-page__footer .apply-submit {
+  width: auto;
+  padding: 14px 32px;
+}
+
+/* Адаптив под мобилки */
+@media (max-width: 768px) {
+  .swimlanes-container {
+    grid-template-columns: 1fr;
+  }
+}
