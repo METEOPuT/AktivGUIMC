@@ -23,8 +23,12 @@ model User {
   phone        String
   tg           String
   status       UserStatus @default(PENDING)
-  activist     Activist?
+  
+  // --- СВЯЗИ ---
+  activist      Activist?
   refreshTokens RefreshToken[]
+  privileges    UserPrivilege[]
+  departments   DepartmentMember[]
 
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -32,7 +36,7 @@ model User {
 
 model RefreshToken {
   id        String   @id @default(uuid()) @db.Uuid
-  token     String   @unique // Сама строка токена (или ее хеш)
+  token     String   @unique
   userId    String   @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
@@ -53,11 +57,74 @@ model Activist {
   updatedAt    DateTime   @updatedAt
 }
 
+// Справочник всех возможных действий
+model Privilege {
+  id          String       @id @default(uuid()) @db.Uuid
+  key         String       @unique
+  name        String       
+  
+  // Связь с отделами (многие-ко-многим)
+  departments Department[] @relation("DepartmentPrivileges") 
+  // Связь с пользователями (глобальные привилегии)
+  users       UserPrivilege[] 
+}
+
+// Глобальные привилегии (связующее звено)
+model UserPrivilege {
+  userId      String    @db.Uuid
+  privilegeId String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  privilege   Privilege @relation(fields: [privilegeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, privilegeId])
+}
+
+model Department {
+  id         String           @id @default(uuid()) @db.Uuid
+  name       String           @unique
+  
+  // Автоматические привилегии отдела (многие-ко-многим)
+  privileges Privilege[]      @relation("DepartmentPrivileges") 
+  
+  members    DepartmentMember[]
+  roles      DepartmentRole[]
+}
+
+model DepartmentMember {
+  userId       String           @db.Uuid
+  departmentId String           @db.Uuid
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  roles        DepartmentMemberRole[]
+
+  @@id([userId, departmentId])
+}
+
+model DepartmentRole {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String           
+  departmentId String           @db.Uuid
+  department   Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  members      DepartmentMemberRole[]
+
+  @@unique([departmentId, name])
+}
+
+model DepartmentMemberRole {
+  userId       String           @db.Uuid
+  departmentId String           @db.Uuid
+  roleId       String           @db.Uuid
+  member       DepartmentMember @relation(fields: [userId, departmentId], references: [userId, departmentId], onDelete: Cascade)
+  role         DepartmentRole   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, departmentId, roleId])
+}
+
 enum EventStatus {
-  PREPARATION // Подготовка
-  IN_PROGRESS // В процессе
-  COMPLETED   // Завершено
-  CANCELLED   // Отмена
+  PREPARATION
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
 }
 
 model EventType {
@@ -72,7 +139,7 @@ model Event {
   description String?
   location    String?
   coverUrl    String?
-  points      Int         @default(0) // Базовая стоимость
+  points      Int         @default(0)
   startsAt    DateTime
   endsAt      DateTime
   status      EventStatus @default(PREPARATION)
@@ -80,7 +147,6 @@ model Event {
   typeId      String      @db.Uuid
   type        EventType   @relation(fields: [typeId], references: [id])
   
-  // Связь с участниками
   participants EventParticipant[]
   
   createdAt   DateTime    @default(now())
@@ -89,14 +155,14 @@ model Event {
 
 model EventParticipant {
   eventId    String @db.Uuid
-  activistId String @db.Uuid // <-- Связь с Активистом, а не User
+  activistId String @db.Uuid
   
   event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   activist Activist @relation(fields: [activistId], references: [id], onDelete: Cascade)
 
-  isAuthor        Boolean @default(false) // Автор (x3)
-  isDistinguished Boolean @default(false) // Отличился (x2)
-  awardedPoints   Int?    @default(0)     // Баллы после завершения
+  isAuthor        Boolean @default(false)
+  isDistinguished Boolean @default(false)
+  awardedPoints   Int?    @default(0)
 
   @@id([eventId, activistId])
 }
