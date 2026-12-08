@@ -20,6 +20,14 @@ const firstNames = ['Иван', 'Петр', 'Алексей', 'Мария', 'А�
 const lastNames = ['Иванов', 'Петров', 'Смирнов', 'Кузнецов', 'Попов', 'Васильев', 'Соколов', 'Михайлов'];
 const tgNames = ['@ivan', '@petr', '@alex', '@maria', '@anna', '@elena', '@dmitry', '@sergey'];
 
+// Вспомогательная функция для случайной даты рождения (от 18 до 25 лет)
+function getRandomBirthDate() {
+  const year = 2000 + Math.floor(Math.random() * 5); // 2000 - 2004 год
+  const month = Math.floor(Math.random() * 12); // 0 - 11
+  const day = Math.floor(Math.random() * 28) + 1; // 1 - 28
+  return new Date(year, month, day);
+}
+
 async function main() {
   console.log('Начинаем заполнение базы...');
   
@@ -40,6 +48,7 @@ async function main() {
         patronymic: 'Тестович',
         phone: `+7 (999) 000-00-${String(i).padStart(2, '0')}`,
         tg: randomTg,
+        birthDate: getRandomBirthDate(),
         status: 'PENDING', // Сразу делаем активными
       },
     });

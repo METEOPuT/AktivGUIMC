@@ -6,5 +6,6 @@ export interface PendingApplication {
   email: string;
   phone: string;
   tg: string;
+  birthDate: string | null;
   createdAt: string;
 }

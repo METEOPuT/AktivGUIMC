@@ -6,6 +6,7 @@ import {
   Matches,
   MinLength,
   MaxLength,
+  IsDateString,
 } from 'class-validator';
 
 export class RegisterDto {
@@ -35,6 +36,10 @@ export class RegisterDto {
   @IsString()
   @Matches(/^@?[A-Za-z0-9_]{5,32}$/)
   tg: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: 'Некорректная дата рождения' })
+  birthDate?: string;
 
   @IsString()
   @MinLength(8)

@@ -8,6 +8,7 @@ type FieldName =
   | 'surname'
   | 'name'
   | 'patronymic'
+  | 'birthDate'
   | 'email'
   | 'phone'
   | 'tg'
@@ -79,6 +80,7 @@ export function ApplyPage() {
           'surname',
           'name',
           'patronymic',
+          'birthDate',
           'email',
           'phone',
           'tg',
@@ -144,6 +146,7 @@ export function ApplyPage() {
       surname: String(formData.get('surname') ?? '').trim(),
       name: String(formData.get('name') ?? '').trim(),
       patronymic: String(formData.get('patronymic') ?? '').trim(),
+      birthDate: String(formData.get('birthDate') ?? ''),
       email: String(formData.get('email') ?? '').trim(),
       phone: formattedPhone,
       tg: String(formData.get('tg') ?? '').trim(),
@@ -244,6 +247,18 @@ export function ApplyPage() {
               />
               {fieldErrors.patronymic && (
                 <p className="form-error">{fieldErrors.patronymic}</p>
+              )}
+            </label>
+            <label>
+              Дата рождения *
+              <input
+                type="date"
+                name="birthDate"
+                required
+                onChange={() => clearFieldError('birthDate')}
+              />
+              {fieldErrors.birthDate && (
+                <p className="form-error">{fieldErrors.birthDate}</p>
               )}
             </label>
           </div>

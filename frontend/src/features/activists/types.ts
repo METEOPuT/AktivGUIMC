@@ -12,3 +12,14 @@ export interface Activist {
     email: string;
   };
 }
+
+export interface BirthdayUser {
+  id: string;
+  surname: string;
+  name: string;
+  patronymic: string | null;
+  birthDate: string; // ISO строка
+  activist: {
+    photoUrl: string | null;
+  } | null;
+}

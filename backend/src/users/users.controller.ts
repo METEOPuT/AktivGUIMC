@@ -24,4 +24,9 @@ export class UsersController {
   findAllActivists() {
     return this.usersService.findAllActivists();
   }
+  
+  @Get('birthdays')
+  findUpcomingBirthdays() {
+    return this.usersService.findUpcomingBirthdays();
+  }
 }

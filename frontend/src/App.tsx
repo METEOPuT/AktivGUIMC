@@ -5,6 +5,7 @@ import { ApplyPage } from './pages/ApplyPage';
 import { ApplicationsPage } from './pages/ApplicationsPage';
 import { ActivistsPage } from './pages/ActivistsPage';
 import { LoginPage } from './pages/LoginPage';
+import { BirthdaysPage } from './pages/BirthdaysPage';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="/activists" element={<ActivistsPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/birthdays" element={<BirthdaysPage />} />
       </Route>
     </Routes>
   );

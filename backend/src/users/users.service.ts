@@ -17,6 +17,7 @@ export class UsersService {
         email: true,
         phone: true,
         tg: true,
+        birthDate: true,
         createdAt: true,
       },
     });
@@ -66,6 +67,27 @@ export class UsersService {
             patronymic: true,
             tg: true,
             email: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findUpcomingBirthdays() {
+    return this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        birthDate: { not: null }, // Только те, у кого указана дата
+      },
+      select: {
+        id: true,
+        surname: true,
+        name: true,
+        patronymic: true,
+        birthDate: true,
+        activist: {
+          select: {
+            photoUrl: true,
           },
         },
       },

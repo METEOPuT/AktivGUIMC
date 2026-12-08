@@ -1,0 +1,77 @@
+.birthdays-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.birthday-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.birthday-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.birthday-card__avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.birthday-card__avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue-100);
+  color: var(--blue-900);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.birthday-card__info {
+  flex: 1;
+}
+
+.birthday-card__info h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+.birthday-card__date {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.birthday-card__days {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.birthday-card__days.is-today {
+  background: var(--color-success-bg, #f0fdf4);
+  color: var(--color-success);
+}
+
+.birthday-card__days.is-soon {
+  background: var(--color-warning-bg, #fffbeb);
+  color: var(--color-warning);
+}

@@ -39,6 +39,7 @@ export class AuthService {
           email: dto.email.trim().toLowerCase(),
           phone: dto.phone,
           tg: dto.tg,
+          birthDate: dto.birthDate ? new Date(dto.birthDate) : null,
           passwordHash,
           status: 'PENDING',
         },

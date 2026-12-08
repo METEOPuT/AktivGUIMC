@@ -22,6 +22,7 @@ model User {
   patronymic   String?
   phone        String
   tg           String
+  birthDate    DateTime? @db.Date
   status       UserStatus @default(PENDING)
   
   // --- СВЯЗИ ---
