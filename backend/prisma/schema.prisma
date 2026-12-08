@@ -24,9 +24,19 @@ model User {
   tg           String
   status       UserStatus @default(PENDING)
   activist     Activist?
+  refreshTokens RefreshToken[]
 
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique // Сама строка токена (или ее хеш)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 model Activist {
