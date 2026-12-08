@@ -12,10 +12,12 @@
 - Visual Studio Code — необязательно
 - pgAdmin — необязательно, удобный графический клиент PostgreSQL
 
+Если не уверены, установлены они или нет, чекните 2 пункт
+
 Скачать:
 - https://nodejs.org/
 - https://git-scm.com/download/win
-- https://www.postgresql.org/download/windows/
+- https://www.postgresql.org/download/windows/ (установку делайте аккуратно, он должен быть запущен и вы должны знать пароль и все данные к БД)
 - https://code.visualstudio.com/
 
 React, Vite, NestJS, Prisma и остальные npm-пакеты отдельно глобально устанавливать не нужно — они устанавливаются из lock-файлов проекта.
@@ -83,7 +85,7 @@ npm ci
 
 ## 5. Подготовить PostgreSQL
 
-Убедитесь, что сервер PostgreSQL запущен. Создайте базу данных `aktiv` через pgAdmin либо SQL-консолью:
+При установке PostrgreSQL будьте внимательны. Убедитесь, что сервер PostgreSQL запущен. Создайте базу данных `aktiv` через pgAdmin либо SQL-консолью:
 
 ```sql
 CREATE DATABASE aktiv;
