@@ -27,24 +27,48 @@ export class UsersService {
       throw new BadRequestException('Нет заявок для обработки');
     }
 
-    // Запускаем в транзакции, чтобы либо всё прошло, либо ничего
     return this.prisma.$transaction(async (tx) => {
-      // 1. Одобряем (меняем статус на ACTIVE)
-      if (approveIds.length > 0) {
-        await tx.user.updateMany({
-          where: { id: { in: approveIds }, status: 'PENDING' },
-          data: { status: 'ACTIVE' },
-        });
-      }
-
-      // 2. Отклоняем (удаляем из БД)
+      // 1. Отклоняем (удаляем из БД) — это безопасно, у них еще нет связей
       if (rejectIds.length > 0) {
         await tx.user.deleteMany({
           where: { id: { in: rejectIds }, status: 'PENDING' },
         });
       }
 
+      // 2. Одобряем
+      if (approveIds.length > 0) {
+        // Сначала меняем статус
+        await tx.user.updateMany({
+          where: { id: { in: approveIds }, status: 'PENDING' },
+          data: { status: 'ACTIVE' },
+        });
+
+        // Затем создаем карточки Активистов
+        // Используем createMany для оптимизации (один запрос вместо цикла)
+        await tx.activist.createMany({
+          data: approveIds.map(id => ({ userId: id })),
+          skipDuplicates: true, // Защита, если карточка вдруг уже есть
+        });
+      }
+
       return { success: true };
+    });
+  }
+
+  async findAllActivists() {
+    return this.prisma.activist.findMany({
+      orderBy: { rating: 'desc' }, // Сначала самые высокие рейтинги
+      include: {
+        user: {
+          select: {
+            surname: true,
+            name: true,
+            patronymic: true,
+            tg: true,
+            email: true,
+          },
+        },
+      },
     });
   }
 }

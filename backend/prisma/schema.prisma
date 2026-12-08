@@ -23,6 +23,7 @@ model User {
   phone        String
   tg           String
   status       UserStatus @default(PENDING)
+  activist     Activist?
 
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -36,6 +37,56 @@ model Activist {
   photoUrl     String?
   rating       Int        @default(0)
 
+  events       EventParticipant[]
+
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+}
+
+enum EventStatus {
+  PREPARATION // Подготовка
+  IN_PROGRESS // В процессе
+  COMPLETED   // Завершено
+  CANCELLED   // Отмена
+}
+
+model EventType {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String  @unique
+  events Event[]
+}
+
+model Event {
+  id          String      @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  location    String?
+  coverUrl    String?
+  points      Int         @default(0) // Базовая стоимость
+  startsAt    DateTime
+  endsAt      DateTime
+  status      EventStatus @default(PREPARATION)
+  
+  typeId      String      @db.Uuid
+  type        EventType   @relation(fields: [typeId], references: [id])
+  
+  // Связь с участниками
+  participants EventParticipant[]
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model EventParticipant {
+  eventId    String @db.Uuid
+  activistId String @db.Uuid // <-- Связь с Активистом, а не User
+  
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  activist Activist @relation(fields: [activistId], references: [id], onDelete: Cascade)
+
+  isAuthor        Boolean @default(false) // Автор (x3)
+  isDistinguished Boolean @default(false) // Отличился (x2)
+  awardedPoints   Int?    @default(0)     // Баллы после завершения
+
+  @@id([eventId, activistId])
 }

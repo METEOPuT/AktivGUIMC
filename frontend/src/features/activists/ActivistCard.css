@@ -1,0 +1,83 @@
+.activist-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.activist-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.activist-card__avatar-container {
+  flex-shrink: 0;
+}
+
+.activist-card__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-border);
+}
+
+.activist-card__avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue-100);
+  color: var(--blue-900);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.activist-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden; /* Чтобы длинные имена не ломали верстку */
+}
+
+.activist-card__name {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activist-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.activist-card__rating-label {
+  color: var(--color-text-secondary);
+}
+
+.activist-card__rating-value {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.activist-card__tg {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activist-card__tg:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}

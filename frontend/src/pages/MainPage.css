@@ -1,0 +1,35 @@
+.main-page {
+  min-height: calc(100vh - 60px); /* Вычитаем высоту шапки */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background);
+}
+
+.main-page__hero {
+  text-align: center;
+}
+
+.main-page__title {
+  font-size: 64px;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0 0 16px;
+  letter-spacing: -1px;
+}
+
+.main-page__subtitle {
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Адаптив под мобилки */
+@media (max-width: 768px) {
+  .main-page__title {
+    font-size: 40px;
+  }
+  .main-page__subtitle {
+    font-size: 16px;
+  }
+}

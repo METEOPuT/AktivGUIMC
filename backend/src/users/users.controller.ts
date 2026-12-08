@@ -19,4 +19,9 @@ export class UsersController {
       body.rejectIds || [],
     );
   }
+
+  @Get('activists')
+  findAllActivists() {
+    return this.usersService.findAllActivists();
+  }
 }
