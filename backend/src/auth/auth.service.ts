@@ -116,7 +116,7 @@ export class AuthService {
     // Генерируем новые токены
     const accessToken = this.jwtService.sign(
       { sub: tokenRecord.user.id, email: tokenRecord.user.email },
-      { expiresIn: '15m' }
+      { expiresIn: '7d' }
     );
 
     const newRefreshToken = randomBytes(40).toString('hex');

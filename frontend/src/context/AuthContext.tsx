@@ -18,67 +18,32 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true); // Добавили состояние загрузки
-
-  // Эффект для "тихого" входа при перезагрузке страницы
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch(`${API_URL}/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include', // Отправляем HttpOnly Cookie
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          setAccessToken(data.access_token);
-          setUser(data.user);
-        }
-      } catch (error) {
-        // Если куки нет или она протухла, просто оставляем пользователя гостем
-        console.log('Нет активной сессии');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    checkAuth();
-  }, []);
+  // Инициализируем состояние сразу из localStorage (если там что-то есть)
+  const [accessToken, setAccessToken] = useState<string | null>(() => {
+    return localStorage.getItem('access_token');
+  });
+  
+  const [user, setUser] = useState<User | null>(() => {
+    const savedUser = localStorage.getItem('user');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
 
   const login = (token: string, userData: User) => {
+    // Сохраняем в стейт и в localStorage
     setAccessToken(token);
     setUser(userData);
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('user', JSON.stringify(userData));
   };
 
-  const logout = async () => {
-    try {
-      // Просим бэкенд удалить токен из БД и стереть куку
-      await fetch(`${API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-    } catch (error) {
-      console.error('Ошибка при выходе:', error);
-    } finally {
-      // В любом случае чистим токен и юзера в памяти фронтенда
-      setAccessToken(null);
-      setUser(null);
-    }
+  const logout = () => {
+    // Чистим всё
+    setAccessToken(null);
+    setUser(null);
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
   };
-
-  // Пока идет проверка токена при загрузке, показываем заглушку (или лоадер)
-  if (isLoading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif', color: '#666' }}>
-        Загрузка...
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={{ user, accessToken, login, logout, isAuthenticated: !!user }}>

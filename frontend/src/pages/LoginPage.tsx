@@ -24,17 +24,16 @@ export function LoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
-        credentials: 'include', // ВАЖНО: чтобы браузер сохранил HttpOnly Cookie
       });
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || 'Ошибка входа');
+        throw new Error(data.message || 'Неверный email или пароль');
       }
 
       const data = await response.json();
-      login(data.access_token, data.user); // Сохраняем токен и юзера в контекст
-      navigate('/'); // Перекидываем на главную
+      login(data.access_token, data.user);
+      navigate('/');
     } catch (err: any) {
       setError(err.message);
     } finally {
