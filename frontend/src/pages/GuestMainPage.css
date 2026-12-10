@@ -1,0 +1,128 @@
+/* Главная страница */
+.main-page {
+  display: flex;
+  flex-direction: column;
+  position: relative; /* <-- ОБЯЗАТЕЛЬНО, чтобы затемнение не улетело на весь сайт */
+  
+  /* Настройки фона */
+  background-size: cover;
+  background-position: center 70%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Затемнение ТОЛЬКО первого экрана */
+.main-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh; /* <-- Высота ровно в один экран (не больше!) */
+  background-color: rgba(0, 0, 0, 0.5); 
+  z-index: 1;
+  pointer-events: none; /* Чтобы затемнение не мешало кликать по кнопкам */
+}
+
+/* Приветственное окно */
+.main-page__hero {
+  height: 100vh; 
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2; /* Контент поверх затемнения */
+  
+  /* Вместо translateY используем padding-top, чтобы опустить весь текст вниз */
+  padding-top: 200px; 
+}
+
+.main-page__top-logo {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.main-page__top-logo img {
+  height: 100px;
+  width: auto;
+  object-fit: contain;
+}
+
+.main-page__title {
+  font-size: 108px;
+  font-weight: 800;
+  color: var(--blue-50);
+  margin: 0 0 16px;
+  letter-spacing: -2px;
+  text-align: center;
+  transform: translateY(100px)
+}
+
+.main-page__subtitle {
+  font-size: 32px;
+  color: var(--blue-50);
+  margin: 0;
+  text-align: center;
+  transform: translateY(100px)
+}
+
+/* Стрелка внизу */
+.main-page__scroll-down {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--blue-50);
+  cursor: default;
+  animation: bounce 2s infinite;
+  z-index: 10;
+}
+
+/* Блок с контентом ниже (Новости) */
+.main-page__content {
+  min-height: 50vh;
+  padding: 60px 20px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  
+  /* Новости будут поверх затемнения (хотя затемнение туда и не достает) */
+  position: relative; 
+  z-index: 2; 
+}
+
+/* Анимация прыгающей стрелки */
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  40% {
+    transform: translateX(-50%) translateY(-15px);
+  }
+  60% {
+    transform: translateX(-50%) translateY(-7px);
+  }
+}
+
+/* Адаптив для мобилок */
+@media (max-width: 768px) {
+  .main-page__hero {
+    padding-top: 120px; /* На мобилках текст не надо так сильно опускать */
+  }
+  .main-page__title {
+    font-size: 48px;
+  }
+  .main-page__subtitle {
+    font-size: 20px;
+    padding: 0 20px;
+  }
+  .main-page__top-logo img {
+    height: 70px;
+  }
+}

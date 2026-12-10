@@ -2,40 +2,38 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative; /* Важно для позиционирования кнопки */
 }
 
-.layout__topbar {
+.layout__floating-menu-btn {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  top: 40px;
+  left: 40px;
   z-index: 30;
-}
-
-.layout__menu-btn {
-  background: none;
+  
+  /* Убираем фон, рамку и тень */
+  background: transparent;
   border: none;
+  border-radius: 0;
+  box-shadow: none;
+  
+  padding: 8px; /* Оставляем небольшую зону для клика */
   cursor: pointer;
-  color: var(--color-text);
-  padding: 8px;
-  border-radius: 8px;
+  color: var(--blue-50);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s;
+  transition: opacity 0.2s ease;
 }
 
-.layout__menu-btn:hover {
-  background: var(--color-background);
+.layout__floating-menu-btn:hover {
+  opacity: 0.7; /* При наведении просто немного тускнеет */
+  transform: none; /* Убираем сдвиг */
+  background: transparent;
+  box-shadow: none;
 }
 
+/* Убираем padding-top, так как хедера больше нет */
 .layout__content {
   flex: 1;
-  padding-top: 60px; /* Отступ, чтобы контент не залезал под шапку */
 }

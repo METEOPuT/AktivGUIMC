@@ -1,6 +1,8 @@
-﻿import { Route, Routes } from 'react-router-dom';
+﻿import { useAuth } from './context/AuthContext';
+import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { MainPage } from './pages/MainPage';
+import { GuestMainPage } from './pages/GuestMainPage';
+import { ActivistMainPage } from './pages/ActivistMainPage';
 import { ApplyPage } from './pages/ApplyPage';
 import { ApplicationsPage } from './pages/ApplicationsPage';
 import { ActivistsPage } from './pages/ActivistsPage';
@@ -10,11 +12,12 @@ import { EventsPage } from './pages/EventsPage';
 import { CreateEventPage } from './pages/CreateEventPage';
 
 function App() {
+  const { isAuthenticated } = useAuth();
   return (
     <Routes>
       {/* Оборачиваем все страницы в Layout */}
       <Route element={<Layout />}>
-        <Route path="/" element={<MainPage />} />
+        <Route path="/" element={isAuthenticated ? <ActivistMainPage /> : <GuestMainPage />} />
         <Route path="/apply" element={<ApplyPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="/activists" element={<ActivistsPage />} />
