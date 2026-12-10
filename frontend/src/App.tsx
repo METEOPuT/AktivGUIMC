@@ -6,6 +6,8 @@ import { ApplicationsPage } from './pages/ApplicationsPage';
 import { ActivistsPage } from './pages/ActivistsPage';
 import { LoginPage } from './pages/LoginPage';
 import { BirthdaysPage } from './pages/BirthdaysPage';
+import { EventsPage } from './pages/EventsPage';
+import { CreateEventPage } from './pages/CreateEventPage';
 
 function App() {
   return (
@@ -18,6 +20,8 @@ function App() {
         <Route path="/activists" element={<ActivistsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/birthdays" element={<BirthdaysPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/events/create" element={<CreateEventPage />} />
       </Route>
     </Routes>
   );

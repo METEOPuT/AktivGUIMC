@@ -36,6 +36,8 @@ export function Sidebar({ isOpen, onClose, onLinkClick }: SidebarProps) {
           <Link to="/applications" className="sidebar__link" onClick={onLinkClick}>Заявки (Админ)</Link>
           <Link to="/activists" className="sidebar__link" onClick={onLinkClick}>Лента активистов</Link>
           <Link to="/birthdays" className="sidebar__link" onClick={onLinkClick}>Дни рождения</Link>
+          <Link to="/events" className="sidebar__link" onClick={onLinkClick}>Мероприятия</Link>
+          <Link to="/events/create" className="sidebar__link" onClick={onLinkClick}>Создать мероприятие</Link>
         </nav>
 
         {/* --- БЛОК С АВТОРИЗАЦИЕЙ --- */}
