@@ -1,4 +1,7 @@
 :root {
+  --white: #FFFFFF;
+  --black: #000000;
+  
   /* BLUE */
   --blue-100: #8CC5F4;
   --blue-500: #006CDC;

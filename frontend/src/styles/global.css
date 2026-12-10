@@ -1,4 +1,20 @@
-﻿:root {
+﻿@font-face {
+  font-family: 'ALS Sector';
+  src: url('../assets/fonts/ALS_Sector-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ALS Sector';
+  src: url('../assets/fonts/ALS_Sector-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
   /* Основные цвета интерфейса */
   --color-primary: var(--blue-500);
   --color-primary-hover: var(--blue-800);
@@ -23,7 +39,7 @@
   --color-info: var(--blue-500);
 
   /* Типографика */
-  font-family: Arial, sans-serif;
+  font-family: 'ALS Sector', Arial, sans-serif; /* <-- ЗАМЕНИЛИ ШРИФТ */
   color: var(--color-text);
   background: var(--color-background);
 
@@ -47,4 +63,5 @@ body,
 
 body {
   min-height: 100vh;
+  font-family: 'ALS Sector', Arial, sans-serif; /* <-- ДОБАВИЛИ ДЛЯ НАДЕЖНОСТИ */
 }

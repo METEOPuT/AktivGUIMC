@@ -5,35 +5,36 @@
   position: relative; /* Важно для позиционирования кнопки */
 }
 
+/* Парящая кнопка гамбургера */
 .layout__floating-menu-btn {
   position: fixed;
   top: 40px;
   left: 40px;
   z-index: 30;
   
-  /* Убираем фон, рамку и тень */
   background: transparent;
   border: none;
-  border-radius: 0;
-  box-shadow: none;
-  
-  padding: 8px; /* Оставляем небольшую зону для клика */
+  padding: 8px;
   cursor: pointer;
-  color: var(--blue-50);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.2s ease;
+  
+  /* По умолчанию делаем белым (для гостевой главной) */
+  color: var(--white); 
+  transition: color 0.3s ease, opacity 0.2s ease;
+}
+
+/* Темное состояние (когда проскроллили на главной) */
+.layout__floating-menu-btn--dark {
+  color: var(--blue-800); 
+}
+
+/* Дефолтное состояние для остальных страниц */
+.layout__floating-menu-btn--default {
+  color: var(--blue-800); /* Темный цвет для белого фона */
 }
 
 .layout__floating-menu-btn:hover {
-  opacity: 0.7; /* При наведении просто немного тускнеет */
-  transform: none; /* Убираем сдвиг */
-  background: transparent;
-  box-shadow: none;
-}
-
-/* Убираем padding-top, так как хедера больше нет */
-.layout__content {
-  flex: 1;
+  opacity: 0.7;
 }
