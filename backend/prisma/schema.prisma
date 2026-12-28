@@ -128,6 +128,12 @@ enum EventStatus {
   CANCELLED
 }
 
+enum EventTaskStatus {
+  TODO
+  DONE
+  NOT_DONE
+}
+
 model EventType {
   id     String  @id @default(uuid()) @db.Uuid
   name   String  @unique
@@ -149,6 +155,7 @@ model Event {
   type        EventType   @relation(fields: [typeId], references: [id])
   
   participants EventParticipant[]
+  tasks        EventTask[]
   
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -164,6 +171,21 @@ model EventParticipant {
   isAuthor        Boolean @default(false)
   isDistinguished Boolean @default(false)
   awardedPoints   Int?    @default(0)
+  eventRole       String?
 
   @@id([eventId, activistId])
+}
+
+model EventTask {
+  id        String          @id @default(uuid()) @db.Uuid
+  eventId   String          @db.Uuid
+  event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  dueAt     DateTime?
+  status    EventTaskStatus @default(TODO)
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([eventId, sortOrder])
 }

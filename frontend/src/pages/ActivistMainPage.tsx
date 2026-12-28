@@ -1,4 +1,5 @@
 import { useAuth } from '../context/AuthContext';
+import mainLogo from '../assets/main_logo.svg';
 import './ActivistMainPage.css';
 
 export function ActivistMainPage() {
@@ -7,45 +8,79 @@ export function ActivistMainPage() {
   if (!user) return null;
 
   return (
-    <main className="activist-main">
-      <header className="activist-main__header">
-        <div className="activist-main__welcome">
-          <h1>Привет, {user.name}!</h1>
-          <p>Рады видеть тебя в системе Актива.</p>
+    <main className="activist-home">
+      <section className="activist-home__hero">
+        <div className="activist-home__logo">
+          <img src={mainLogo} alt="Логотип Актива" />
         </div>
-      </header>
 
-      <div className="activist-main__grid">
-        {/* Карточка профиля */}
-        <section className="activist-main__card profile-card">
-          <div className="profile-card__avatar-placeholder">
-            {user.surname[0]}{user.name[0]}
+        <div className="activist-home__greeting">
+          <div className="activist-home__welcome">
+            <p>Рады видеть тебя в системе Актива</p>
+            <h1>Привет, {user.name}!</h1>
           </div>
-          <div className="profile-card__info">
-            <h2>{user.surname} {user.name} {user.patronymic}</h2>
-            <p className="profile-card__role">Активист</p>
-          </div>
-          <div className="profile-card__stats">
-            <div className="stat">
-              <span className="stat__label">Рейтинг</span>
-              <span className="stat__value">0</span> {/* Позже подтянем из базы */}
+
+          <div
+            className="activist-home__avatar"
+            role="img"
+            aria-label="Место для фотографии профиля"
+          />
+        </div>
+      </section>
+
+      <section className="activist-home__rating">
+        <h2>Рейтинг</h2>
+
+        <div className="activist-home__rating-grid">
+          <article className="activist-home__rating-card activist-home__points">
+            <span className="activist-home__eyebrow">ВАШИ БАЛЛЫ</span>
+            <strong>0</strong>
+            <span className="activist-home__muted">
+              Баллы за участие в жизни Актива
+            </span>
+          </article>
+
+          <article className="activist-home__rating-card activist-home__place">
+            <span className="activist-home__eyebrow">МЕСТО В РЕЙТИНГЕ</span>
+            <div className="activist-home__circles" aria-label="Ваш рейтинг">
+              <span className="activist-home__circle activist-home__circle--first">
+                1
+              </span>
+              <span className="activist-home__circle activist-home__circle--second">
+                2
+              </span>
+              <span className="activist-home__circle activist-home__circle--third">
+                3
+              </span>
             </div>
+            <p>Ваше место — N</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="activist-home__work">
+        <div>
+          <span className="activist-home__eyebrow">ВАШ АКТИВ</span>
+          <h2>Работа</h2>
+          <p>Здесь будет панель работы</p>
+        </div>
+      </section>
+
+      <footer className="activist-home__footer">
+        <img
+          src={mainLogo}
+          alt="Логотип Актива"
+          className="activist-home__footer-logo"
+        />
+
+        <div className="activist-home__footer-content">
+          <p>Актив ГУИМЦ</p>
+          <div className="activist-home__footer-links">
+            <a href="#">Telegram</a>
+            <a href="#">VK</a>
           </div>
-        </section>
-
-        {/* Блок ближайших мероприятий */}
-        <section className="activist-main__card events-card">
-          <h2>Ближайшие мероприятия</h2>
-          <p className="empty-state">У вас пока нет запланированных мероприятий.</p>
-          {/* Здесь позже будет список мероприятий, где участвует активист */}
-        </section>
-
-        {/* Блок задач (на будущее) */}
-        <section className="activist-main__card tasks-card">
-          <h2>Мои задачи</h2>
-          <p className="empty-state">Нет активных задач.</p>
-        </section>
-      </div>
+        </div>
+      </footer>
     </main>
   );
 }

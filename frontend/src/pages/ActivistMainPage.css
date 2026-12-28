@@ -1,127 +1,304 @@
-.activist-main {
-  min-height: 100vh;
-  padding: 60px 20px 40px;
+.activist-home {
+  display: flex;
+  flex-direction: column;
   background: var(--color-background);
 }
 
-.activist-main__header {
-  max-width: 1200px;
-  margin: 0 auto 32px;
-}
-
-.activist-main__welcome h1 {
-  font-size: 32px;
-  color: var(--color-text);
-  margin: 0 0 8px;
-}
-
-.activist-main__welcome p {
-  color: var(--color-text-secondary);
-  font-size: 16px;
-  margin: 0;
-}
-
-.activist-main__grid {
+.activist-home__hero {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
+  min-height: 100vh;
+  place-items: center;
+  overflow: hidden;
+  padding: 120px 24px 60px;
+  background: var(--color-background);
 }
 
-/* Общие стили карточек */
-.activist-main__card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  padding: 24px;
+.activist-home__logo {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
 }
 
-.activist-main__card h2 {
-  margin: 0 0 16px;
-  font-size: 20px;
-  color: var(--color-text);
+.activist-home__logo img {
+  display: block;
+  width: auto;
+  height: 82px;
+  object-fit: contain;
 }
 
-/* Карточка профиля */
-.profile-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.profile-card__avatar-placeholder {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--blue-100);
-  color: var(--blue-900);
+.activist-home__greeting {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  font-weight: 700;
-  margin-bottom: 16px;
+  gap: clamp(24px, 5vw, 64px);
+  isolation: isolate;
 }
 
-.profile-card__info h2 {
-  margin: 0 0 4px;
+.activist-home__greeting::before {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 45%;
+  width: min(720px, 90vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(77 174 102 / 22%) 0%,
+    rgb(77 174 102 / 10%) 38%,
+    transparent 70%
+  );
+  content: '';
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.activist-home__welcome {
+  text-align: center;
+}
+
+.activist-home__welcome p {
+  margin: 0 0 12px;
+  color: var(--color-text-secondary);
+  font-size: 17px;
+}
+
+.activist-home__welcome h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(42px, 7vw, 82px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.activist-home__avatar {
+  flex: 0 0 auto;
+  width: clamp(120px, 16vw, 190px);
+  aspect-ratio: 1;
+  border: 2px solid rgb(79 145 96 / 35%);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 0 24px rgb(87 181 111 / 16%);
+}
+
+.activist-home__rating {
+  min-height: 72vh;
+  padding: 90px 24px;
+  background: var(--color-surface);
+}
+
+.activist-home__rating > h2 {
+  margin: 0 0 42px;
+  color: var(--color-text);
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 800;
+  text-align: center;
+}
+
+.activist-home__rating-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+}
+
+.activist-home__rating-card {
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-background);
+  text-align: center;
+}
+
+.activist-home__eyebrow {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.activist-home__points strong {
+  margin: 20px 0 8px;
+  color: var(--color-primary);
+  font-size: clamp(56px, 8vw, 88px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.activist-home__muted {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.activist-home__circles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 28px 0 18px;
+}
+
+.activist-home__circle {
+  display: grid;
+  width: 68px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid rgb(55 105 70 / 18%);
+  border-radius: 50%;
+  background: rgb(55 105 70 / 8%);
+  color: var(--color-text);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.activist-home__circle--first {
+  width: 82px;
+  background: rgb(55 105 70 / 16%);
+}
+
+.activist-home__circle--second {
+  background: rgb(55 105 70 / 11%);
+}
+
+.activist-home__circle--third {
+  background: rgb(55 105 70 / 6%);
+}
+
+.activist-home__place p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.activist-home__work {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.activist-home__work h2 {
+  margin: 12px 0;
+  color: var(--color-text);
+  font-size: clamp(38px, 5vw, 56px);
+}
+
+.activist-home__work p {
+  margin: 0;
+  color: var(--color-text-secondary);
   font-size: 18px;
 }
 
-.profile-card__role {
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  margin: 0 0 20px;
+.activist-home__footer {
+  position: relative;
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 40px 200px;
+  background: linear-gradient(to bottom, var(--white), #b7daf8);
+  color: var(--gray-900);
 }
 
-.profile-card__stats {
-  width: 100%;
-  padding-top: 20px;
-  border-top: 1px solid var(--color-border);
-}
-
-.stat {
+.activist-home__footer-content {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 60px;
 }
 
-.stat__label {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 4px;
-}
-
-.stat__value {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-/* Блок мероприятий (занимает 2 колонки) */
-.events-card {
-  grid-column: span 2;
-}
-
-/* Пустые состояния */
-.empty-state {
-  color: var(--color-text-secondary);
-  font-size: 14px;
+.activist-home__footer-content p {
   margin: 0;
-  text-align: center;
-  padding: 20px 0;
+  font-size: 20px;
+  font-weight: 600;
 }
 
-/* Адаптив */
-@media (max-width: 768px) {
-  .activist-main__grid {
+.activist-home__footer-links {
+  display: flex;
+  gap: 24px;
+}
+
+.activist-home__footer-links a {
+  color: var(--gray-900);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.activist-home__footer-links a:hover {
+  opacity: 0.7;
+}
+
+.activist-home__footer-logo {
+  position: absolute;
+  right: 200px;
+  bottom: 100px;
+  width: auto;
+  height: 80px;
+}
+
+@media (max-width: 900px) {
+  .activist-home__avatar {
+    width: 120px;
+  }
+
+  .activist-home__footer {
+    padding-right: 60px;
+    padding-left: 60px;
+  }
+
+  .activist-home__footer-logo {
+    right: 60px;
+  }
+}
+
+@media (max-width: 680px) {
+  .activist-home__hero {
+    min-height: 88vh;
+    padding-top: 130px;
+  }
+
+  .activist-home__greeting {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .activist-home__avatar {
+    width: 105px;
+  }
+
+  .activist-home__rating-grid {
     grid-template-columns: 1fr;
   }
-  .events-card {
-    grid-column: span 1;
+
+  .activist-home__rating-card {
+    min-height: 250px;
+  }
+
+  .activist-home__footer {
+    min-height: 250px;
+    padding: 36px 28px;
+  }
+
+  .activist-home__footer-content {
+    margin-bottom: 70px;
+  }
+
+  .activist-home__footer-logo {
+    right: 28px;
+    bottom: 42px;
+    height: 56px;
   }
 }
