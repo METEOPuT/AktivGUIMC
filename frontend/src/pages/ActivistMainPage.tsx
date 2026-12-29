@@ -1,9 +1,13 @@
 import { useAuth } from '../context/AuthContext';
+import { ArrowDownIcon } from '../components/ArrowDownIcon';
 import mainLogo from '../assets/main_logo.svg';
 import './ActivistMainPage.css';
 
 export function ActivistMainPage() {
   const { user } = useAuth();
+  const scrollToWorkspace = () => {
+    document.querySelector('.activist-home__rating')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   if (!user) return null;
 
@@ -25,6 +29,9 @@ export function ActivistMainPage() {
             role="img"
             aria-label="Место для фотографии профиля"
           />
+        </div>
+        <div className="main-page__scroll-down" onClick={scrollToWorkspace}>
+          <ArrowDownIcon size={64} strokeWidth={2} />
         </div>
       </section>
 

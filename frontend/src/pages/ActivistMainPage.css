@@ -29,6 +29,18 @@
   object-fit: contain;
 }
 
+/* Стрелка внизу */
+.main-page__scroll-down {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--blue-800);
+  cursor: pointer; /* Вернули pointer, так как она теперь кликабельна */
+  animation: bounce 2s infinite;
+  z-index: 10;
+}
+
 .activist-home__greeting {
   position: relative;
   display: flex;

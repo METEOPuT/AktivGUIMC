@@ -24,9 +24,9 @@ interface ParticipantDraft extends EventDraftParticipant {
 }
 
 const contributionLabels: Record<EventContribution, string> = {
-  PARTICIPANT: 'Участник',
+  PARTICIPANT: 'Организатор',
   AUTHOR: 'Автор',
-  DISTINGUISHED: 'Хорошо работал',
+  DISTINGUISHED: 'Активный организатор',
 };
 
 function activistName(activist: Activist) {
