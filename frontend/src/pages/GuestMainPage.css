@@ -202,10 +202,10 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .guest-page .autoplay[data-playing]::before {
+  box-sizing: border-box;
   background: transparent;
   clip-path: none;
-  border: solid currentColor;
-  border-width: 0 4px;
+  border-inline: 4px solid currentColor;
 }
 .guest-page .history nav button {
   display: grid;

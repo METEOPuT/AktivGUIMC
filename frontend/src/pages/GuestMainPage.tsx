@@ -4,8 +4,8 @@ import { ArrowDownIcon } from '../components/ArrowDownIcon';
 import mainLogo from '../assets/main_logo.svg';
 import mainImage from '../assets/main.jpg';
 import historyImage from '../assets/main_history.jpg';
-import { GuestTimeline } from './GuestTimeline';
-import { GuestNews } from './GuestNews';
+import { GuestTimeline } from '../components/GuestTimeline';
+import { GuestNews } from '../components/GuestNews';
 import './GuestMainPage.css';
 
 function scrollBehavior(): ScrollBehavior {
