@@ -22,16 +22,16 @@ model User {
   patronymic   String?
   phone        String
   tg           String
-  birthDate    DateTime? @db.Date
+  birthDate    DateTime?  @db.Date
   status       UserStatus @default(PENDING)
-  
+
   activist      Activist?
   refreshTokens RefreshToken[]
   privileges    UserPrivilege[]
   departments   DepartmentMember[]
 
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model RefreshToken {
@@ -44,26 +44,26 @@ model RefreshToken {
 }
 
 model Activist {
-  id           String     @id @default(uuid()) @db.Uuid
-  userId       String     @unique @db.Uuid
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  photoUrl     String?
-  rating       Int        @default(0)
+  photoUrl String?
+  rating   Int    @default(0)
 
-  events       EventParticipant[]
+  events EventParticipant[]
 
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Privilege {
-  id          String       @id @default(uuid()) @db.Uuid
-  key         String       @unique
-  name        String       
-  
-  departments Department[] @relation("DepartmentPrivileges") 
-  users       UserPrivilege[] 
+  id  String @id @default(uuid()) @db.Uuid
+  key String @unique
+  name String
+
+  departments Department[]    @relation("DepartmentPrivileges")
+  users       UserPrivilege[]
 }
 
 model UserPrivilege {
@@ -76,30 +76,29 @@ model UserPrivilege {
 }
 
 model Department {
-  id         String           @id @default(uuid()) @db.Uuid
-  name       String           @unique
-  
-  privileges Privilege[]      @relation("DepartmentPrivileges") 
-  
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  privileges Privilege[] @relation("DepartmentPrivileges")
   members    DepartmentMember[]
   roles      DepartmentRole[]
 }
 
 model DepartmentMember {
-  userId       String           @db.Uuid
-  departmentId String           @db.Uuid
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department   Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  userId       String     @db.Uuid
+  departmentId String     @db.Uuid
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   roles        DepartmentMemberRole[]
 
   @@id([userId, departmentId])
 }
 
 model DepartmentRole {
-  id           String           @id @default(uuid()) @db.Uuid
-  name         String           
-  departmentId String           @db.Uuid
-  department   Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String
+  departmentId String     @db.Uuid
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   members      DepartmentMemberRole[]
 
   @@unique([departmentId, name])
@@ -135,19 +134,22 @@ enum NewsStatus {
 }
 
 model News {
-  id          String     @id @default(uuid()) @db.Uuid
-  title       String
-  excerpt     String?
-  content     String
-  imageUrl    String?
-  status      NewsStatus @default(DRAFT)
-  publishAt   DateTime?
-  publishedAt DateTime?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id            String     @id @default(uuid()) @db.Uuid
+  title         String
+  excerpt       String?
+  content       String
+  imageUrls     String[]   @default([])
+  status        NewsStatus @default(DRAFT)
+  publishAt     DateTime?
+  publishedAt   DateTime?
+  isFeatured    Boolean    @default(false)
+  featuredOrder Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   @@index([status, publishAt])
   @@index([status, publishedAt])
+  @@index([isFeatured, featuredOrder])
 }
 
 model EventType {
@@ -166,21 +168,21 @@ model Event {
   startsAt    DateTime
   endsAt      DateTime
   status      EventStatus @default(PREPARATION)
-  
-  typeId      String      @db.Uuid
-  type        EventType   @relation(fields: [typeId], references: [id])
-  
+
+  typeId String    @db.Uuid
+  type   EventType @relation(fields: [typeId], references: [id])
+
   participants EventParticipant[]
   tasks        EventTask[]
-  
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model EventParticipant {
   eventId    String @db.Uuid
   activistId String @db.Uuid
-  
+
   event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   activist Activist @relation(fields: [activistId], references: [id], onDelete: Cascade)
 

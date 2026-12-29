@@ -5,10 +5,12 @@ export interface NewsItem {
   title: string;
   excerpt: string | null;
   content: string;
-  imageUrl: string | null;
+  imageUrls: string[];
   status: NewsStatus;
   publishAt: string | null;
   publishedAt: string | null;
+  isFeatured: boolean;
+  featuredOrder: number;
   createdAt: string;
   updatedAt: string;
 }

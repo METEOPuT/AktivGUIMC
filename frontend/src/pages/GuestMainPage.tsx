@@ -15,7 +15,7 @@ function scrollBehavior(): ScrollBehavior {
 }
 
 export function GuestMainPage() {
-  const cover = useRef<HTMLElement>(null);
+  const cover = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const header = cover.current;
@@ -43,11 +43,7 @@ export function GuestMainPage() {
         String(1.18 - progress * 0.18),
       );
 
-      let color = '#ffffff';
-
-      if (progress < 0.5) {
-        color = '#3b3e45';
-      }
+      const color = progress < 0.5 ? '#3b3e45' : '#ffffff';
 
       if (color === currentColor) return;
 
@@ -85,11 +81,11 @@ export function GuestMainPage() {
     <div className="guest-page">
       <header id="top">
         <img
+          ref={cover}
           className="cover"
           src={mainImage}
           alt="Студенты ГУИМЦ на сцене"
           fetchPriority="high"
-          ref={cover as React.RefObject<HTMLImageElement>}
         />
 
         <div className="brand">
@@ -152,7 +148,7 @@ export function GuestMainPage() {
       <GuestTimeline />
 
       <section className="main-page__content">
-        <NewsFeed />
+        <NewsFeed featuredOnly />
       </section>
 
       <section className="main-page__join">

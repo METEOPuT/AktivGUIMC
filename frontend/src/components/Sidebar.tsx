@@ -38,6 +38,7 @@ export function Sidebar({ isOpen, onClose, onLinkClick }: SidebarProps) {
           <Link to="/birthdays" className="sidebar__link" onClick={onLinkClick}>Дни рождения</Link>
           <Link to="/events" className="sidebar__link" onClick={onLinkClick}>Мероприятия</Link>
           <Link to="/events/create" className="sidebar__link" onClick={onLinkClick}>Создать мероприятие</Link>
+          <Link to="/news" className="sidebar__link" onClick={onLinkClick}>Новости</Link>
           <Link to="/news/manage" className="sidebar__link" onClick={onLinkClick}>Новости / SMM</Link>
         </nav>
 

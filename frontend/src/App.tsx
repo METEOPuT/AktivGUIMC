@@ -12,6 +12,7 @@ import { EventsPage } from './pages/EventsPage';
 import { CreateEventPage } from './pages/CreateEventPage';
 import { EventWorkspacePage } from './pages/EventWorkspacePage';
 import { NewsManagementPage } from './pages/NewsManagementPage';
+import { NewsPage } from './pages/NewsPage';
 
 function App() {
   const { isAuthenticated } = useAuth();
@@ -29,6 +30,7 @@ function App() {
         <Route path="/events/create" element={<CreateEventPage />} />
         <Route path="/events/:eventId/workspace" element={<EventWorkspacePage />} />
         <Route path="/news/manage" element={<NewsManagementPage />} />
+        <Route path="/news" element={<NewsPage />} />
       </Route>
     </Routes>
   );

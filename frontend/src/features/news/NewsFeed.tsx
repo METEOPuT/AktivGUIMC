@@ -5,7 +5,11 @@ import './NewsFeed.css';
 
 const API_URL = 'http://localhost:3000';
 
-export function NewsFeed() {
+interface NewsFeedProps {
+  featuredOnly?: boolean;
+}
+
+export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -13,7 +17,7 @@ export function NewsFeed() {
   useEffect(() => {
     let active = true;
 
-    fetchPublishedNews()
+    fetchPublishedNews(featuredOnly)
       .then((result) => {
         if (active) setItems(result);
       })
@@ -27,12 +31,12 @@ export function NewsFeed() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [featuredOnly]);
 
   return (
     <div className="news-feed">
       <header className="news-feed__header">
-        <h2>Новости</h2>
+        <h2>{featuredOnly ? 'Новости' : 'Все новости'}</h2>
       </header>
 
       {loading ? (
@@ -50,33 +54,87 @@ export function NewsFeed() {
           {items.map((item) => (
             <article
               className={`news-feed__card${
-                item.imageUrl ? '' : ' news-feed__card--no-image'
+                item.imageUrls.length > 0
+                  ? ''
+                  : ' news-feed__card--no-image'
               }`}
               key={item.id}
             >
-              {item.imageUrl && (
-                <img
-                  className="news-feed__image"
-                  src={`${API_URL}${item.imageUrl}`}
-                  alt=""
-                />
-              )}
-
-              <div className="news-feed__body">
-                <time>
-                  {item.publishedAt
-                    ? new Intl.DateTimeFormat('ru-RU', {
-                        dateStyle: 'long',
-                      }).format(new Date(item.publishedAt))
-                    : ''}
-                </time>
-                <h3>{item.title}</h3>
-                <p>{item.excerpt || item.content}</p>
-              </div>
+              <NewsCard item={item} />
             </article>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+function NewsCard({ item }: { item: NewsItem }) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const imageCount = item.imageUrls.length;
+
+  useEffect(() => {
+    setImageIndex(0);
+  }, [item.id, imageCount]);
+
+  const showPrevious = () => {
+    setImageIndex((current) => (current - 1 + imageCount) % imageCount);
+  };
+
+  const showNext = () => {
+    setImageIndex((current) => (current + 1) % imageCount);
+  };
+
+  return (
+    <>
+      {imageCount > 0 && (
+        <div className="news-feed__photo">
+          <img
+            className="news-feed__image"
+            src={`${API_URL}${item.imageUrls[imageIndex]}`}
+            alt={`Фото ${imageIndex + 1} к новости «${item.title}»`}
+          />
+
+          {imageCount > 1 && (
+            <>
+              <button
+                type="button"
+                className="news-feed__photo-arrow news-feed__photo-arrow--left"
+                aria-label="Предыдущее фото"
+                onClick={showPrevious}
+              >
+                ‹
+              </button>
+
+              <button
+                type="button"
+                className="news-feed__photo-arrow news-feed__photo-arrow--right"
+                aria-label="Следующее фото"
+                onClick={showNext}
+              >
+                ›
+              </button>
+
+              <span className="news-feed__photo-count">
+                {imageIndex + 1} / {imageCount}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="news-feed__body">
+        <time>
+          {item.publishedAt
+            ? new Intl.DateTimeFormat('ru-RU', {
+                dateStyle: 'long',
+              }).format(new Date(item.publishedAt))
+            : ''}
+        </time>
+
+        <h3>{item.title}</h3>
+        <p>{item.excerpt || item.content}</p>
+      </div>
+    </>
   );
 }

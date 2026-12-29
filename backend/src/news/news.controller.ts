@@ -9,15 +9,16 @@ import {
   Patch,
   Post,
   Query,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { SaveNewsDto } from './dto/save-news.dto.js';
+import { SetNewsFeaturedDto } from './dto/set-news-featured.dto.js';
 import { NewsService } from './news.service.js';
 
 type UploadedNewsFile = { filename: string };
@@ -39,7 +40,7 @@ const allowedImageTypes = new Set([
   'image/gif',
 ]);
 
-const imageUpload = FileInterceptor('image', {
+const imageUpload = FilesInterceptor('images', 10, {
   storage: diskStorage({
     destination: uploadDirectory,
     filename: (_request, file, callback) => {
@@ -51,7 +52,7 @@ const imageUpload = FileInterceptor('image', {
   }),
   limits: {
     fileSize: 5 * 1024 * 1024,
-    files: 1,
+    files: 10,
   },
   fileFilter: (_request, file, callback) => {
     if (!allowedImageTypes.has(file.mimetype)) {
@@ -77,6 +78,11 @@ export class NewsController {
     return this.newsService.listPublished();
   }
 
+  @Get('featured')
+  listFeatured() {
+    return this.newsService.listFeatured();
+  }
+
   @Get('manage')
   listForManagement(@Query('status') status?: string) {
     if (status && !['DRAFT', 'SCHEDULED', 'PUBLISHED'].includes(status)) {
@@ -93,13 +99,21 @@ export class NewsController {
     return this.newsService.findOne(id);
   }
 
+  @Patch(':id/featured')
+  setFeatured(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetNewsFeaturedDto,
+  ) {
+    return this.newsService.setFeatured(id, dto.isFeatured);
+  }
+
   @Post()
   @UseInterceptors(imageUpload)
   create(
     @Body() dto: SaveNewsDto,
-    @UploadedFile() file?: UploadedNewsFile,
+    @UploadedFiles() files?: UploadedNewsFile[],
   ) {
-    return this.newsService.create(dto, file);
+    return this.newsService.create(dto, files ?? []);
   }
 
   @Patch(':id')
@@ -107,9 +121,9 @@ export class NewsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaveNewsDto,
-    @UploadedFile() file?: UploadedNewsFile,
+    @UploadedFiles() files?: UploadedNewsFile[],
   ) {
-    return this.newsService.update(id, dto, file);
+    return this.newsService.update(id, dto, files ?? []);
   }
 
   @Delete(':id')

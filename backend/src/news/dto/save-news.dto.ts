@@ -1,4 +1,10 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class SaveNewsDto {
   @IsString()
@@ -24,6 +30,6 @@ export class SaveNewsDto {
   publishAt?: string;
 
   @IsOptional()
-  @IsIn(['true', 'false'])
-  removeImage?: 'true' | 'false';
+  @IsString()
+  keepImageUrls?: string;
 }
