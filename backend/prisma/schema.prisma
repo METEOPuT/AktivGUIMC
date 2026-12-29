@@ -25,7 +25,6 @@ model User {
   birthDate    DateTime? @db.Date
   status       UserStatus @default(PENDING)
   
-  // --- СВЯЗИ ---
   activist      Activist?
   refreshTokens RefreshToken[]
   privileges    UserPrivilege[]
@@ -58,19 +57,15 @@ model Activist {
   updatedAt    DateTime   @updatedAt
 }
 
-// Справочник всех возможных действий
 model Privilege {
   id          String       @id @default(uuid()) @db.Uuid
   key         String       @unique
   name        String       
   
-  // Связь с отделами (многие-ко-многим)
   departments Department[] @relation("DepartmentPrivileges") 
-  // Связь с пользователями (глобальные привилегии)
   users       UserPrivilege[] 
 }
 
-// Глобальные привилегии (связующее звено)
 model UserPrivilege {
   userId      String    @db.Uuid
   privilegeId String    @db.Uuid
@@ -84,7 +79,6 @@ model Department {
   id         String           @id @default(uuid()) @db.Uuid
   name       String           @unique
   
-  // Автоматические привилегии отдела (многие-ко-многим)
   privileges Privilege[]      @relation("DepartmentPrivileges") 
   
   members    DepartmentMember[]
@@ -132,6 +126,28 @@ enum EventTaskStatus {
   TODO
   DONE
   NOT_DONE
+}
+
+enum NewsStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+}
+
+model News {
+  id          String     @id @default(uuid()) @db.Uuid
+  title       String
+  excerpt     String?
+  content     String
+  imageUrl    String?
+  status      NewsStatus @default(DRAFT)
+  publishAt   DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishAt])
+  @@index([status, publishedAt])
 }
 
 model EventType {
