@@ -67,11 +67,11 @@
 }
 
 .birthday-card__days.is-today {
-  background: var(--color-success-bg, #f0fdf4);
+  background: var(--color-success-bg);
   color: var(--color-success);
 }
 
 .birthday-card__days.is-soon {
-  background: var(--color-warning-bg, #fffbeb);
+  background: var(--color-warning-bg);
   color: var(--color-warning);
 }

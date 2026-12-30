@@ -1,4 +1,5 @@
-import { Controller, Get, Patch, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Body, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service.js';
 
 @Controller('users')
@@ -18,6 +19,12 @@ export class UsersController {
       body.approveIds || [],
       body.rejectIds || [],
     );
+  }
+
+  @Get('me/dashboard')
+  @UseGuards(AuthGuard('jwt'))
+  dashboard(@Req() request: { user: { id: string } }) {
+    return this.usersService.dashboard(request.user.id);
   }
 
   @Get('activists')

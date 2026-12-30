@@ -38,3 +38,31 @@
 .layout__floating-menu-btn:hover {
   opacity: 0.7;
 }
+
+.layout__logout {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--white);
+  animation: logout-white 0.55s ease-in-out forwards;
+}
+
+.layout__logout--reveal {
+  animation: logout-reveal 0.7s ease-in-out forwards;
+}
+
+@keyframes logout-white {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes logout-reveal {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout__logout {
+    animation-duration: 1ms;
+  }
+}

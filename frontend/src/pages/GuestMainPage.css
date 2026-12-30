@@ -1,7 +1,7 @@
 .guest-page {
   margin: 0;
-  background: linear-gradient(white 84%, #e0edfc);
-  color: #141a23;
+  background: linear-gradient(white 84%, var(--blue-50));
+  color: var(--color-text);
   line-height: 1.45;
 }
 
@@ -23,7 +23,7 @@
 
 .guest-page a:focus-visible,
 .guest-page button:focus-visible {
-  outline: 3px solid #ffc52d;
+  outline: 3px solid var(--yellow-500);
   outline-offset: 4px;
 }
 
@@ -58,7 +58,7 @@
   height: 100dvh;
   overflow: clip;
   color: white;
-  background: #19242d;
+  background: var(--blue-900);
 }
 
 .guest-page .cover,
@@ -77,7 +77,7 @@
 .guest-page > #top::before {
   z-index: 1;
   content: "";
-  background: linear-gradient(#0712223d, #07122212 45%, #06111f82);
+  background: linear-gradient(color-mix(in srgb, var(--blue-900) 24%, transparent), color-mix(in srgb, var(--blue-900) 7%, transparent) 45%, color-mix(in srgb, var(--blue-900) 51%, transparent));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -133,18 +133,7 @@
 }
 
 .guest-page .down svg {
-  animation: guest-arrow-float 3s ease-in-out infinite;
-}
-
-@keyframes guest-arrow-float {
-  0%,
-  100% {
-    transform: translateY(-7px);
-  }
-
-  50% {
-    transform: translateY(5px);
-  }
+  animation: home-arrow-float 3s ease-in-out infinite;
 }
 
 /* О нас */
@@ -204,8 +193,8 @@
   gap: 10px;
   margin: 0 auto 30px;
   padding: 0;
-  border-radius: 24px;
-  background: #0753a1;
+  border-radius: var(--button-radius);
+  background: var(--color-primary);
   color: white;
   font-size: 16px;
   font-weight: 700;
@@ -213,7 +202,7 @@
 }
 
 .guest-page .autoplay:hover {
-  background: #003e80;
+  background: var(--color-primary-hover);
 }
 
 .guest-page .autoplay::before {
@@ -239,11 +228,11 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #0753a1;
+  color: var(--color-primary);
 }
 
 .guest-page .history nav button:hover:enabled {
-  background: #e7f1ff;
+  background: var(--blue-50);
 }
 
 .guest-page .history button:disabled {
@@ -251,7 +240,7 @@
 }
 
 .guest-page .history button:focus-visible {
-  outline: 3px solid #f3b622;
+  outline: 3px solid var(--yellow-500);
 }
 
 .guest-page .arrow {
@@ -278,7 +267,7 @@
 
 .guest-page .year {
   margin: 0;
-  color: #0753a1;
+  color: var(--color-primary);
   font-size: clamp(44px, 5vw, 66px);
   line-height: 1.1;
 }
@@ -316,7 +305,7 @@
   position: absolute;
   inset: 50% 0 auto;
   height: 2px;
-  background: #0753a1;
+  background: var(--color-primary);
   content: "";
 }
 
@@ -371,7 +360,7 @@
   left: calc(50% - 1px);
   width: 2px;
   height: calc(var(--stem, 26px) + 1px);
-  background: #0753a1;
+  background: var(--color-primary);
   content: "";
 }
 
@@ -381,7 +370,7 @@
 }
 
 .guest-page .timeline time {
-  color: #0753a1;
+  color: var(--color-primary);
   font-size: 15px;
   font-weight: 650;
 }
@@ -394,7 +383,7 @@
 
 .guest-page .timeline p {
   margin: 0;
-  color: #394450;
+  color: var(--color-text-secondary);
   font-size: clamp(13px, 1.1vw, 16px);
   white-space: pre-line;
 }
@@ -462,7 +451,7 @@
 .guest-page .main-page__join-btn {
   display: inline-block;
   padding: 16px 40px;
-  border-radius: 12px;
+  border-radius: var(--button-radius);
   background: var(--color-primary);
   color: white;
   font-size: 18px;
@@ -480,56 +469,36 @@
 
 /* Старый футер */
 .guest-page .main-page__footer {
-  position: relative;
-  z-index: 1;
   display: flex;
-  min-height: 300px;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 40px 40px 40px 200px;
-  background: linear-gradient(to bottom, var(--white), #b7daf8);
-  color: var(--gray-900);
-}
-
-.guest-page .main-page__footer-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 100px;
-  text-align: left;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(48px, 5vw, 90px) 9.8%;
+  padding-bottom: max(clamp(48px, 5vw, 90px), env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, var(--white), var(--blue-50));
+  color: var(--color-text);
 }
 
 .guest-page .main-page__footer-content p {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  margin: 0 0 16px;
+  font-size: clamp(20px, 1.6vw, 32px);
+  font-weight: 700;
 }
 
 .guest-page .main-page__footer-links {
   display: flex;
   gap: 24px;
-}
-
-.guest-page .main-page__footer-links a {
-  color: var(--gray-900);
-  font-size: 14px;
-  text-decoration: none;
-  transition: opacity 0.2s;
+  font-size: clamp(16px, 1.1vw, 20px);
 }
 
 .guest-page .main-page__footer-links a:hover {
-  opacity: 0.7;
+  text-decoration: underline;
 }
 
-/* Перебивает .guest-page footer img { width: 100% } */
 .guest-page footer img.main-page__footer-logo {
-  position: absolute;
-  right: 200px;
-  bottom: 100px;
+  order: 1;
   width: auto;
-  max-width: none;
-  height: 80px;
+  height: clamp(64px, 5vw, 100px);
 }
 
 /* Адаптив */
@@ -583,12 +552,7 @@
   }
 
   .guest-page .main-page__footer {
-    padding-right: 60px;
-    padding-left: 60px;
-  }
-
-  .guest-page footer img.main-page__footer-logo {
-    right: 60px;
+    padding-inline: 5%;
   }
 }
 
@@ -649,18 +613,7 @@
   }
 
   .guest-page .main-page__footer {
-    min-height: 240px;
-    padding: 32px 24px;
-  }
-
-  .guest-page .main-page__footer-content {
-    margin-bottom: 70px;
-  }
-
-  .guest-page footer img.main-page__footer-logo {
-    right: 24px;
-    bottom: 70px;
-    height: 58px;
+    padding-block: 48px max(36px, env(safe-area-inset-bottom));
   }
 }
 
@@ -676,10 +629,10 @@
 
   .guest-page > #top::before {
     background: linear-gradient(
-      #07122266,
-      #0712220a 30%,
-      #06111f33 48%,
-      #06111fe6 90%
+      color-mix(in srgb, var(--blue-900) 40%, transparent),
+      color-mix(in srgb, var(--blue-900) 4%, transparent) 30%,
+      color-mix(in srgb, var(--blue-900) 20%, transparent) 48%,
+      color-mix(in srgb, var(--blue-900) 90%, transparent) 90%
     );
   }
 

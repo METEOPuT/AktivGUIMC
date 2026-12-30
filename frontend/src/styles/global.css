@@ -16,17 +16,19 @@
 
 :root {
   /* Основные цвета интерфейса */
-  --color-primary: var(--blue-500);
-  --color-primary-hover: var(--blue-800);
+  --color-primary: var(--blue-800);
+  --color-primary-hover: var(--blue-900);
+  --button-radius: 999px;
 
   /* Фоны */
   --color-background: var(--white);
   --color-surface: var(--white);
+  --panel-tint: color-mix(in srgb, var(--blue-50) 25%, white);
   --color-surface-secondary: var(--gray-50);
 
   /* Текст */
   --color-text: var(--gray-900);
-  --color-text-secondary: var(--gray-400);
+  --color-text-secondary: var(--gray-500);
   --color-text-inverse: var(--white);
 
   /* Границы */
@@ -35,8 +37,11 @@
   /* Состояния */
   --color-success: var(--green-900);
   --color-warning: var(--yellow-900);
-  --color-danger: var(--red-500);
-  --color-info: var(--blue-500);
+  --color-danger: var(--red-800);
+  --color-danger-bg: var(--red-50);
+  --color-success-bg: var(--green-50);
+  --color-warning-bg: var(--yellow-50);
+  --color-info: var(--color-primary);
 
   /* Типографика */
   font-family: 'ALS Sector', Arial, sans-serif; /* <-- ЗАМЕНИЛИ ШРИФТ */
@@ -64,4 +69,31 @@ body,
 body {
   min-height: 100vh;
   font-family: 'ALS Sector', Arial, sans-serif; /* <-- ДОБАВИЛИ ДЛЯ НАДЕЖНОСТИ */
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--yellow-500);
+  outline-offset: 3px;
+}
+
+@keyframes home-arrow-float {
+  0%,
+  100% {
+    translate: 0 -7px;
+  }
+
+  50% {
+    translate: 0 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest-page .down svg,
+  .activist-home__down img {
+    animation: none;
+  }
 }

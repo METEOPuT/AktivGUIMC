@@ -33,9 +33,9 @@ export function LoginPage() {
 
       const data = await response.json();
       login(data.access_token, data.user);
-      navigate('/');
-    } catch (err: any) {
-      setError(err.message);
+      navigate('/', { replace: true, state: { loginIntro: true } });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось войти');
     } finally {
       setIsLoading(false);
     }

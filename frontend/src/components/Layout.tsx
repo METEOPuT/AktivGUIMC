@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { HamburgerIcon } from './HamburgerIcon';
 import { useAuth } from '../context/AuthContext'; // <-- Добавляем хук
@@ -9,7 +9,9 @@ export function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
-  const { isAuthenticated } = useAuth(); // <-- Берем статус авторизации
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+  const { isAuthenticated, logout } = useAuth(); // <-- Берем статус авторизации
 
   // Определяем, находимся ли мы на гостевой главной
   const isGuestMainPage = location.pathname === '/' && !isAuthenticated;
@@ -55,6 +57,17 @@ export function Layout() {
     }
   };
 
+  const finishLogoutTransition = () => {
+    if (isGuestMainPage) {
+      setLeaving(false);
+      return;
+    }
+    logout();
+    setIsSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    navigate('/', { replace: true });
+  };
+
   const handleLinkClick = () => {
     setIsSidebarOpen(false);
   };
@@ -71,18 +84,28 @@ export function Layout() {
         onClick={openSidebar}
         aria-label="Открыть меню"
       >
-        <HamburgerIcon />
+        {isAuthenticated && location.pathname === '/' ? (
+          <span className="activist-home__menu-icon" aria-hidden="true" />
+        ) : <HamburgerIcon />}
       </button>
 
       <Sidebar 
         isOpen={isSidebarOpen} 
         onClose={closeSidebar} 
+        onLogout={() => setLeaving(true)}
         onLinkClick={handleLinkClick} 
       />
 
       <main className="layout__content">
         <Outlet />
       </main>
+      {leaving && (
+        <div
+          className={isGuestMainPage ? 'layout__logout layout__logout--reveal' : 'layout__logout'}
+          aria-hidden="true"
+          onAnimationEnd={finishLogoutTransition}
+        />
+      )}
     </div>
   );
 }

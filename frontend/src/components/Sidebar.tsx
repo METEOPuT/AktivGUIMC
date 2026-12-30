@@ -8,17 +8,12 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   onLinkClick: () => void;
+  onLogout: () => void;
 }
 
-export function Sidebar({ isOpen, onClose, onLinkClick }: SidebarProps) {
-  const { user, logout } = useAuth();
+export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps) {
+  const { user } = useAuth();
   const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    onClose();
-    navigate('/');
-  };
 
   return (
     <>
@@ -50,7 +45,7 @@ export function Sidebar({ isOpen, onClose, onLinkClick }: SidebarProps) {
                 {user.surname} {user.name}
               </span>
               <button 
-                onClick={handleLogout} 
+                onClick={onLogout} 
                 className="sidebar__logout-btn"
                 title="Выйти"
                 aria-label="Выйти"

@@ -1,5 +1,11 @@
 import { fetchApi } from '../../api/fetchApi';
-import type { Activist, BirthdayUser } from './types';
+import type { Activist, ActivistDashboard, BirthdayUser } from './types';
+
+export async function fetchDashboard(signal: AbortSignal): Promise<ActivistDashboard> {
+  const response = await fetchApi('/users/me/dashboard', { signal });
+  if (!response.ok) throw new Error('Не удалось загрузить данные активиста');
+  return response.json();
+}
 
 export async function fetchActivists(): Promise<Activist[]> {
   const response = await fetchApi('/users/activists');

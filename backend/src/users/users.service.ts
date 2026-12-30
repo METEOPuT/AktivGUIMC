@@ -56,6 +56,81 @@ export class UsersService {
     });
   }
 
+  async dashboard(userId: string) {
+    const [memberships, ranking, participation] = await Promise.all([
+      this.prisma.departmentMember.findMany({
+        where: { userId },
+        orderBy: { department: { name: 'asc' } },
+        select: {
+          department: { select: { name: true } },
+          roles: {
+            orderBy: { role: { name: 'asc' } },
+            select: { role: { select: { name: true } } },
+          },
+        },
+      }),
+      this.prisma.activist.findMany({
+        where: { user: { status: 'ACTIVE' } },
+        orderBy: [{ rating: 'desc' }, { id: 'asc' }],
+        select: {
+          userId: true,
+          rating: true,
+          photoUrl: true,
+          user: { select: { name: true, surname: true } },
+        },
+      }),
+      this.prisma.eventParticipant.findMany({
+        where: {
+          activist: { userId },
+          OR: [
+            { event: { status: { in: ['PREPARATION', 'IN_PROGRESS'] } } },
+            { awardedPoints: { gt: 0 } },
+          ],
+        },
+        orderBy: { event: { startsAt: 'asc' } },
+        select: {
+          awardedPoints: true,
+          event: {
+            select: {
+              id: true,
+              title: true,
+              startsAt: true,
+              endsAt: true,
+              status: true,
+              points: true,
+              type: { select: { name: true } },
+              tasks: {
+                where: { status: 'TODO' },
+                orderBy: { dueAt: 'asc' },
+                select: { id: true, title: true, dueAt: true },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      departments: memberships.map(({ department, roles }) => ({
+        name: department.name,
+        roles: roles.map(({ role }) => role.name),
+      })),
+      ranking,
+      events: participation
+        .map(({ event }) => event)
+        .filter(({ status }) => status === 'PREPARATION' || status === 'IN_PROGRESS'),
+      awards: participation
+        .filter(({ awardedPoints }) => awardedPoints && awardedPoints > 0)
+        .map(({ event, awardedPoints }) => ({
+          id: event.id,
+          title: event.title,
+          date: event.endsAt,
+          points: awardedPoints,
+        }))
+        .sort((a, b) => b.date.getTime() - a.date.getTime()),
+    };
+  }
+
   async findAllActivists() {
     return this.prisma.activist.findMany({
       orderBy: { rating: 'desc' }, // Сначала самые высокие рейтинги

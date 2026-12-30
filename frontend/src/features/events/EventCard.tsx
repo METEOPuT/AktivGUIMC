@@ -17,10 +17,10 @@ export function EventCard({ event }: { event: Event }) {
 
   // Определяем цвет статуса
   const statusColors = {
-    PREPARATION: { bg: '#e0f2fe', text: '#0369a1', label: 'Подготовка' },
-    IN_PROGRESS: { bg: '#fef08a', text: '#854d0e', label: 'В процессе' },
-    COMPLETED: { bg: '#dcfce7', text: '#166534', label: 'Завершено' },
-    CANCELLED: { bg: '#fee2e2', text: '#991b1b', label: 'Отменено' },
+    PREPARATION: { bg: 'var(--blue-50)', text: 'var(--color-primary)', label: 'Подготовка' },
+    IN_PROGRESS: { bg: 'var(--yellow-50)', text: 'var(--color-warning)', label: 'В процессе' },
+    COMPLETED: { bg: 'var(--green-50)', text: 'var(--color-success)', label: 'Завершено' },
+    CANCELLED: { bg: 'var(--red-50)', text: 'var(--color-danger)', label: 'Отменено' },
   };
 
   const statusStyle = statusColors[event.status];

@@ -79,7 +79,7 @@
 /* Зеленая зона */
 .swimlane--approve {
   border-color: var(--color-success);
-  background: var(--color-success-bg, #f0fdf4);
+  background: var(--color-success-bg);
 }
 .swimlane--approve .swimlane__title {
   color: var(--color-success);
@@ -88,7 +88,7 @@
 /* Красная зона */
 .swimlane--reject {
   border-color: var(--color-danger);
-  background: var(--color-danger-bg, #fef2f2);
+  background: var(--color-danger-bg);
 }
 .swimlane--reject .swimlane__title {
   color: var(--color-danger);
