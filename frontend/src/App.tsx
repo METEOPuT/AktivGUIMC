@@ -6,7 +6,6 @@ import { Layout } from './components/Layout';
 import { GuestMainPage } from './pages/GuestMainPage';
 import { ActivistMainPage } from './pages/ActivistMainPage';
 import { ApplyPage } from './pages/ApplyPage';
-import { ApplicationsPage } from './pages/ApplicationsPage';
 import { ActivistsPage } from './pages/ActivistsPage';
 import { LoginPage } from './pages/LoginPage';
 import { BirthdaysPage } from './pages/BirthdaysPage';
@@ -33,7 +32,10 @@ function App() {
         {/* Пользователи и активисты */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/apply" element={<ApplyPage />} />
-        <Route path="/applications" element={<ApplicationsPage />} />
+        <Route
+          path="/applications"
+          element={<Navigate to="/management/applications" replace />}
+        />
         <Route path="/activists" element={<ActivistsPage />} />
         <Route path="/birthdays" element={<BirthdaysPage />} />
 

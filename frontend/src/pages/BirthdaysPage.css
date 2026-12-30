@@ -1,77 +1,145 @@
-.birthdays-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.birthday-card {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.birthday-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.birthday-card__avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.birthday-card__avatar--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--blue-100);
-  color: var(--blue-900);
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.birthday-card__info {
-  flex: 1;
-}
-
-.birthday-card__info h3 {
-  margin: 0 0 4px;
-  font-size: 18px;
+.layout .birthdays-page {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 85vh;
+  margin: 0;
+  padding: 60px clamp(24px, 8vw, 120px) 80px;
   color: var(--color-text);
 }
 
-.birthday-card__date {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 14px;
+/* Общая ширина контента */
+
+.birthdays-page__header,
+.birthdays-page .birthdays-list,
+.birthdays-page__status,
+.birthdays-page .form-error {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 900px;
+  margin-right: auto;
+  margin-left: auto;
 }
 
-.birthday-card__days {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--color-background);
+/* Заголовок */
+
+.birthdays-page__header {
+  margin-bottom: 32px;
+  text-align: left;
+}
+
+.birthdays-page__header h1 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.birthdays-page__header p {
+  margin: 0;
   color: var(--color-text-secondary);
-  font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Список активистов */
+
+.birthdays-page .birthdays-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Информация о дне рождения */
+
+.birthdays-list__details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+}
+
+.birthdays-list__date {
+  color: var(--gray-900);
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.birthday-card__days.is-today {
-  background: var(--color-success-bg);
-  color: var(--color-success);
+.birthdays-list__days {
+  color: var(--gray-500);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.birthday-card__days.is-soon {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+.birthdays-list__days.is-today {
+  color: var(--green-900);
+  font-weight: 700;
+}
+
+.birthdays-list__days.is-soon {
+  color: var(--orange-900);
+  font-weight: 600;
+}
+
+/* Состояния страницы */
+
+.birthdays-page__status {
+  padding: 30px 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.birthdays-page .form-error {
+  margin-top: 16px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--red-50);
+  color: var(--red-800);
+  font-size: 14px;
+}
+
+/* Планшеты */
+
+@media (max-width: 900px) {
+  .layout .birthdays-page {
+    padding: 80px 40px 60px;
+  }
+}
+
+/* Мобильные устройства */
+
+@media (max-width: 600px) {
+  .layout .birthdays-page {
+    padding: 80px 20px 50px;
+  }
+
+  .birthdays-page__header {
+    margin-bottom: 24px;
+  }
+
+  .birthdays-page__header h1 {
+    font-size: 28px;
+  }
+
+  .birthdays-page .birthdays-list {
+    gap: 12px;
+  }
+
+  .birthdays-list__details {
+    gap: 3px;
+  }
+
+  .birthdays-list__date {
+    font-size: 12px;
+  }
+
+  .birthdays-list__days {
+    font-size: 11px;
+  }
 }

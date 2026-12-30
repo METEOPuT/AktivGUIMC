@@ -1,62 +1,134 @@
 .application-card {
+  box-sizing: border-box;
   display: flex;
+  height: 100%;
+  min-width: 0;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   padding: 20px;
-  background: var(--color-surface);
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
+
+.application-card:hover {
+  border-color: var(--blue-100);
+  box-shadow: 0 6px 20px
+    color-mix(in srgb, var(--black) 5%, transparent);
+}
+
+.applications-grid__item:active .application-card {
+  transform: scale(0.98);
+}
+
+/* ФИО и дата подачи */
 
 .application-card__header {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .application-card__header h3 {
   margin: 0;
-  font-size: 18px;
   color: var(--color-text);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .application-card__date {
-  font-size: 13px;
   color: var(--color-text-secondary);
-  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.4;
 }
+
+/* Контактная информация */
 
 .application-card__fields {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
 }
 
 .application-card__fields div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 14px;
 }
 
 .application-card__fields dt {
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .application-card__fields dd {
+  min-width: 0;
   margin: 0;
-  font-size: 14px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
   text-align: right;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .application-card__fields a {
   color: var(--color-primary);
   text-decoration: none;
+  transition: color 160ms ease;
 }
 
 .application-card__fields a:hover {
+  color: var(--color-primary-hover);
   text-decoration: underline;
+}
+
+.application-card__fields a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Адаптивность */
+
+@media (max-width: 480px) {
+  .application-card {
+    gap: 14px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .application-card__header h3 {
+    font-size: 16px;
+  }
+
+  .application-card__fields div {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .application-card,
+  .application-card__fields a {
+    transition: none;
+  }
+
+  .applications-grid__item:active .application-card {
+    transform: none;
+  }
 }

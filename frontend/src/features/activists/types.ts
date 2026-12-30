@@ -4,6 +4,7 @@ export interface Activist {
   photoUrl: string | null;
   rating: number;
   createdAt: string;
+
   user: {
     surname: string;
     name: string;
@@ -17,7 +18,11 @@ export interface DashboardMember {
   userId: string;
   photoUrl: string | null;
   rating: number;
-  user: { name: string; surname: string };
+
+  user: {
+    name: string;
+    surname: string;
+  };
 }
 
 export interface DashboardEvent {
@@ -28,13 +33,29 @@ export interface DashboardEvent {
   status: 'PREPARATION' | 'IN_PROGRESS';
   type: { name: string };
   points: number;
-  tasks: { id: string; title: string; dueAt: string | null }[];
+
+  tasks: {
+    id: string;
+    title: string;
+    dueAt: string | null;
+  }[];
 }
 
 export interface ActivistDashboard {
-  departments: { name: string; roles: string[] }[];
+  departments: {
+    name: string;
+    roles: string[];
+  }[];
+
   ranking: DashboardMember[];
-  awards: { id: string; title: string; date: string; points: number }[];
+
+  awards: {
+    id: string;
+    title: string;
+    date: string;
+    points: number;
+  }[];
+
   events: DashboardEvent[];
 }
 
@@ -43,8 +64,17 @@ export interface BirthdayUser {
   surname: string;
   name: string;
   patronymic: string | null;
-  birthDate: string; // ISO строка
+  birthDate: string;
+
   activist: {
     photoUrl: string | null;
   } | null;
+
+  departments: {
+    department: {
+      id: string;
+      name: string;
+      color: string;
+    };
+  }[];
 }

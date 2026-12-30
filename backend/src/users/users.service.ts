@@ -152,17 +152,38 @@ export class UsersService {
     return this.prisma.user.findMany({
       where: {
         status: 'ACTIVE',
-        birthDate: { not: null }, // Только те, у кого указана дата
+        birthDate: { not: null },
       },
+
       select: {
         id: true,
         surname: true,
         name: true,
         patronymic: true,
         birthDate: true,
+
         activist: {
           select: {
             photoUrl: true,
+          },
+        },
+
+        departments: {
+          orderBy: {
+            department: {
+              name: 'asc',
+            },
+          },
+          take: 1,
+
+          select: {
+            department: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+              },
+            },
           },
         },
       },

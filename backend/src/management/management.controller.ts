@@ -102,9 +102,29 @@ export class ManagementController {
 
       select: {
         ...personSelect,
+
         activist: {
           select: {
             id: true,
+            photoUrl: true,
+          },
+        },
+
+        departments: {
+          orderBy: {
+            department: {
+              name: 'asc',
+            },
+          },
+
+          select: {
+            department: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+              },
+            },
           },
         },
       },
@@ -117,7 +137,11 @@ export class ManagementController {
 
     return people.flatMap(({ activist, ...user }) =>
       activist
-        ? [{ ...user, activistId: activist.id }]
+        ? [{
+            ...user,
+            activistId: activist.id,
+            photoUrl: activist.photoUrl,
+          }]
         : [],
     );
   }

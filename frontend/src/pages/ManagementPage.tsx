@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-
 import { fetchApi } from '../api/fetchApi';
+import { RowCard } from '../components/RowCard';
+import { ApplicationsPage } from './ApplicationsPage';
 
 import {
   DepartmentColorPicker,
@@ -23,6 +24,15 @@ interface Person {
 
 interface ActivePerson extends Person {
   activistId: string;
+  photoUrl: string | null;
+
+  departments: {
+    department: {
+      id: string;
+      name: string;
+      color: string;
+    };
+  }[];
 }
 
 interface Department {
@@ -67,16 +77,8 @@ interface HistoryResult {
 }
 
 interface HistoryFilters {
-  departments: {
-    id: string;
-    name: string;
-  }[];
-
-  actors: {
-    actorId: string | null;
-    actorName: string;
-  }[];
-
+  departments: { id: string; name: string }[];
+  actors: { actorId: string | null; actorName: string }[];
   actions: string[];
 }
 
@@ -184,6 +186,7 @@ type IconName =
   | 'search'
   | 'upload'
   | 'refresh'
+  | 'applications'
   | 'trash';
 
 function ManagementIcon({
@@ -215,6 +218,21 @@ function ManagementIcon({
       <>
         <path d="M12 2l8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5z" />
         <path d="M8 12l3 3 5-6" />
+      </>
+    ),
+
+    applications: (
+      <>
+        <rect x="5" y="4" width="14" height="18" rx="2" />
+        <rect
+          x="9"
+          y="2"
+          width="6"
+          height="4"
+          rx="1"
+          fill="var(--blue-50)"
+        />
+        <path d="M8 13l3 3 5-6" />
       </>
     ),
 
@@ -314,12 +332,9 @@ function ManagementHome() {
       </header>
 
       <div className="management__dashboard">
-        <Link
-          to="/management/departments"
-          className="management__tile management__tile--large"
-        >
+        <Link to="/management/departments" className="management__tile">
           <div className="management__tile-icon">
-            <ManagementIcon name="departments" size={38} />
+            <ManagementIcon name="departments" size={32} />
           </div>
 
           <div>
@@ -332,9 +347,24 @@ function ManagementHome() {
           </span>
         </Link>
 
+        <Link to="/management/applications" className="management__tile">
+          <div className="management__tile-icon">
+            <ManagementIcon name="applications" size={32} />
+          </div>
+
+          <div>
+            <h2>Заявки на вступление</h2>
+            <p>Рассмотрение заявок и приём новых активистов</p>
+          </div>
+
+          <span className="management__tile-arrow">
+            <ManagementIcon name="arrow" />
+          </span>
+        </Link>
+
         <Link to="/management/history" className="management__tile">
           <div className="management__tile-icon">
-            <ManagementIcon name="history" />
+            <ManagementIcon name="history" size={32} />
           </div>
 
           <div>
@@ -349,7 +379,7 @@ function ManagementHome() {
 
         <Link to="/management/permissions" className="management__tile">
           <div className="management__tile-icon">
-            <ManagementIcon name="shield" />
+            <ManagementIcon name="shield" size={32} />
           </div>
 
           <div>
@@ -506,8 +536,6 @@ function DepartmentEditor({
       (person) => person.activistId === activistId,
     );
 
-    // Руководитель хранится через Activist.id.
-    // Членство в отделе — через User.id.
     if (leader) {
       setMemberIds((current) => [...new Set([...current, leader.id])]);
     }
@@ -521,6 +549,22 @@ function DepartmentEditor({
         ? current.filter((value) => value !== person.id)
         : [...current, person.id],
     );
+  };
+
+  const getMemberColor = (
+    person: ActivePerson,
+    selected: boolean,
+  ) => {
+    if (selected) {
+      return color;
+    }
+
+    // Если активист не состоит в редактируемом отделе,
+    // используем цвет другого его отдела.
+    return person.departments?.find(
+      (membership) =>
+        membership.department.id !== department?.id,
+    )?.department.color ?? null;
   };
 
   const save = async (event: FormEvent) => {
@@ -693,35 +737,37 @@ function DepartmentEditor({
             />
           </div>
 
-          <div className="department-members">
+          <div className="department-member-rows">
             {filteredPeople.map((person) => {
               const isLeader = person.activistId === leaderId;
               const selected = memberIds.includes(person.id);
 
               return (
-                <label
+                <RowCard
                   key={person.activistId}
-                  className={
-                    'department-member' +
-                    (selected ? ' is-selected' : '')
-                  }
+                  surname={person.surname}
+                  name={person.name}
+                  patronymic={person.patronymic}
+                  photoUrl={person.photoUrl}
+                  color={getMemberColor(person, selected)}
                 >
-                  <span className="department-member__avatar">
-                    {initials(person)}
-                  </span>
+                  <label className="department-member-rows__control">
+                    {isLeader && (
+                      <span className="department-member-rows__leader">
+                        Руководитель
+                      </span>
+                    )}
 
-                  <span className="department-member__info">
-                    <strong>{personName(person)}</strong>
-                    {isLeader && <small>Руководитель</small>}
-                  </span>
-
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={isLeader || busy}
-                    onChange={() => toggleMember(person)}
-                  />
-                </label>
+                    <input
+                      type="checkbox"
+                      className="department-member-rows__checkbox"
+                      aria-label={`Включить в отдел: ${personName(person)}`}
+                      checked={selected}
+                      disabled={isLeader || busy}
+                      onChange={() => toggleMember(person)}
+                    />
+                  </label>
+                </RowCard>
               );
             })}
 
@@ -796,7 +842,11 @@ function DepartmentEditor({
           <button
             className="management__button"
             type="submit"
-            disabled={busy || leaderUnavailable || unavailableMembers.length > 0}
+            disabled={
+              busy ||
+              leaderUnavailable ||
+              unavailableMembers.length > 0
+            }
           >
             {saving ? 'Сохранение…' : 'Сохранить отдел'}
           </button>
@@ -829,7 +879,7 @@ function DepartmentEditor({
   );
 }
 
-// Загрузка страницы нового отдела
+// Страница нового отдела
 
 function NewDepartmentPage() {
   const people = useRemote<ActivePerson[]>('/management/people');
@@ -843,7 +893,7 @@ function NewDepartmentPage() {
   return <DepartmentEditor people={people.data} />;
 }
 
-// Загрузка существующего отдела
+// Страница существующего отдела
 
 function DepartmentPage() {
   const { departmentId } = useParams();
@@ -1152,7 +1202,7 @@ function PermissionsPage() {
   );
 }
 
-// Маршрутизация панели управления
+// Маршрутизация
 
 export function ManagementPage() {
   return (
@@ -1162,6 +1212,7 @@ export function ManagementPage() {
         <Route path="departments" element={<DepartmentsPage />} />
         <Route path="departments/new" element={<NewDepartmentPage />} />
         <Route path="departments/:departmentId" element={<DepartmentPage />} />
+        <Route path="applications" element={<ApplicationsPage />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="permissions" element={<PermissionsPage />} />
       </Routes>

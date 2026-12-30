@@ -1,3 +1,44 @@
+/* Список активистов */
+
+.department-member-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.department-member-rows__control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.department-member-rows__leader {
+  color: var(--gray-900);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.department-member-rows__checkbox {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--gray-900);
+  cursor: pointer;
+}
+
+.department-member-rows__checkbox:disabled {
+  cursor: default;
+}
+
+.department-member-rows__checkbox:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
 /* Удаление отдела */
 
 .department-delete-panel {
@@ -116,6 +157,23 @@
 /* Адаптивность */
 
 @media (max-width: 600px) {
+  .department-member-rows {
+    gap: 10px;
+  }
+
+  .department-member-rows__control {
+    gap: 8px;
+  }
+
+  .department-member-rows__leader {
+    font-size: 10px;
+  }
+
+  .department-member-rows__checkbox {
+    width: 19px;
+    height: 19px;
+  }
+
   .department-delete-panel {
     flex-direction: column;
     align-items: stretch;

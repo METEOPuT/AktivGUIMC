@@ -1,28 +1,58 @@
 import { useEffect, useState } from 'react';
+import { RowCard } from '../components/RowCard';
 import { fetchUpcomingBirthdays } from '../features/activists/api';
 import type { BirthdayUser } from '../features/activists/types';
 import './BirthdaysPage.css';
 
-// Вспомогательная функция для получения дней до следующего ДР
 function getDaysUntilBirthday(birthDate: string): number {
   const today = new Date();
-  today.setHours(0, 0, 0, 0); // Обнуляем время для точного расчета дней
+  const birthday = new Date(birthDate);
 
-  const bday = new Date(birthDate);
-  const thisYearBday = new Date(today.getFullYear(), bday.getMonth(), bday.getDate());
+  const year = today.getFullYear();
+  const month = birthday.getUTCMonth();
+  const day = birthday.getUTCDate();
 
-  // Если ДР в этом году уже прошел, берем следующий год
-  if (thisYearBday < today) {
-    thisYearBday.setFullYear(today.getFullYear() + 1);
+  const todayTime = Date.UTC(
+    year,
+    today.getMonth(),
+    today.getDate(),
+  );
+
+  let birthdayTime = Date.UTC(year, month, day);
+
+  if (birthdayTime < todayTime) {
+    birthdayTime = Date.UTC(year + 1, month, day);
   }
 
-  const diffTime = thisYearBday.getTime() - today.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return Math.round((birthdayTime - todayTime) / 86_400_000);
 }
 
-// Красивое форматирование (например, "15 августа")
-function formatBday(birthDate: string) {
-  return new Date(birthDate).toLocaleDateString('ru-RU', { month: 'long', day: 'numeric' });
+function formatBirthday(birthDate: string): string {
+  return new Date(birthDate).toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
+function formatDaysLeft(days: number): string {
+  if (days === 0) return 'Сегодня! 🎉';
+  if (days === 1) return 'Завтра';
+
+  const lastDigit = days % 10;
+  const lastTwoDigits = days % 100;
+
+  let word = 'дней';
+
+  if (lastTwoDigits < 11 || lastTwoDigits > 14) {
+    if (lastDigit === 1) {
+      word = 'день';
+    } else if (lastDigit >= 2 && lastDigit <= 4) {
+      word = 'дня';
+    }
+  }
+
+  return `Через ${days} ${word}`;
 }
 
 export function BirthdaysPage() {
@@ -31,54 +61,92 @@ export function BirthdaysPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
+
     fetchUpcomingBirthdays()
       .then((data) => {
-        // Сортируем по количеству дней до ДР
-        const sorted = data.sort((a, b) => getDaysUntilBirthday(a.birthDate) - getDaysUntilBirthday(b.birthDate));
+        if (!active) return;
+
+        const sorted = [...data].sort(
+          (a, b) =>
+            getDaysUntilBirthday(a.birthDate) -
+            getDaysUntilBirthday(b.birthDate),
+        );
+
         setBirthdays(sorted);
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setIsLoading(false));
+      .catch((requestError: Error) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (isLoading) return <p className="applications-page__status">Загрузка…</p>;
-
   return (
-    <main className="applications-page">
-      <header className="applications-page__header">
-        <h1>Ближайшие Дни Рождения</h1>
+    <section className="birthdays-page">
+      <header className="birthdays-page__header">
+        <h1>Ближайшие дни рождения</h1>
         <p>Не забудьте поздравить коллег!</p>
       </header>
 
-      {error && <p className="form-error">{error}</p>}
+      {isLoading ? (
+        <p className="birthdays-page__status">
+          Загрузка…
+        </p>
+      ) : error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : birthdays.length === 0 ? (
+        <p className="birthdays-page__status">
+          Дни рождения пока не найдены.
+        </p>
+      ) : (
+        <div className="birthdays-list">
+          {birthdays.map((user) => {
+            const daysLeft = getDaysUntilBirthday(user.birthDate);
+            const color = user.departments?.[0]?.department.color;
 
-      <div className="birthdays-list">
-        {birthdays.map((user) => {
-          const daysLeft = getDaysUntilBirthday(user.birthDate);
-          const fullName = [user.surname, user.name, user.patronymic].filter(Boolean).join(' ');
-          
-          return (
-            <div key={user.id} className="birthday-card">
-              {user.activist?.photoUrl ? (
-                <img src={user.activist.photoUrl} alt={fullName} className="birthday-card__avatar" />
-              ) : (
-                <div className="birthday-card__avatar birthday-card__avatar--placeholder">
-                  {user.surname[0]}{user.name[0]}
+            return (
+              <RowCard
+                key={user.id}
+                surname={user.surname}
+                name={user.name}
+                patronymic={user.patronymic}
+                photoUrl={user.activist?.photoUrl}
+                color={color}
+              >
+                <div className="birthdays-list__details">
+                  <time
+                    className="birthdays-list__date"
+                    dateTime={user.birthDate}
+                  >
+                    {formatBirthday(user.birthDate)}
+                  </time>
+
+                  <span
+                    className={
+                      'birthdays-list__days' +
+                      (daysLeft === 0
+                        ? ' is-today'
+                        : daysLeft <= 7
+                          ? ' is-soon'
+                          : '')
+                    }
+                  >
+                    {formatDaysLeft(daysLeft)}
+                  </span>
                 </div>
-              )}
-              
-              <div className="birthday-card__info">
-                <h3>{fullName}</h3>
-                <p className="birthday-card__date">{formatBday(user.birthDate)}</p>
-              </div>
-
-              <div className={`birthday-card__days ${daysLeft === 0 ? 'is-today' : daysLeft <= 7 ? 'is-soon' : ''}`}>
-                {daysLeft === 0 ? 'Сегодня! 🎉' : daysLeft === 1 ? 'Завтра' : `Через ${daysLeft} дн.`}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </main>
+              </RowCard>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

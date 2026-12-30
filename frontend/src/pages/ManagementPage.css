@@ -6,6 +6,8 @@
   color: var(--color-text);
 }
 
+/* Заголовки */
+
 .management__header {
   margin-bottom: 32px;
 }
@@ -30,6 +32,8 @@
   justify-content: space-between;
   gap: 20px;
 }
+
+/* Кнопки */
 
 .management__back {
   display: inline-flex;
@@ -139,11 +143,7 @@
 .management__tile:hover {
   transform: translateY(-4px);
   box-shadow: 0 14px 30px
-    color-mix(
-      in srgb,
-      var(--black) 6%,
-      transparent
-    );
+    color-mix(in srgb, var(--black) 6%, transparent);
 }
 
 .management__tile-icon {
@@ -231,11 +231,7 @@
 .department-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 30px
-    color-mix(
-      in srgb,
-      var(--black) 8%,
-      transparent
-    );
+    color-mix(in srgb, var(--black) 8%, transparent);
 }
 
 .department-card__top {
@@ -357,6 +353,8 @@
   font-size: 14px;
 }
 
+/* Формы и информационные панели */
+
 .management__form {
   display: grid;
   gap: 24px;
@@ -372,8 +370,8 @@
 
 .management__panel h2 {
   margin: 0 0 24px;
-  font-size: 22px;
   color: var(--color-text);
+  font-size: 22px;
 }
 
 .management__panel-heading {
@@ -424,6 +422,7 @@
 
 .management__field input,
 .management__field select {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 45px;
@@ -434,7 +433,6 @@
   color: var(--color-text);
   font: inherit;
   font-weight: 400;
-  box-sizing: border-box;
 }
 
 .management__muted {
@@ -443,45 +441,13 @@
   font-weight: 400;
 }
 
-/* Выбор эталонного цвета */
-
-.department-palette {
+.management__form-footer {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 12px;
-  padding: 6px 0;
 }
 
-.department-palette__color {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: var(--white);
-  cursor: pointer;
-  transition: transform 160ms ease;
-}
-
-.department-palette__color:hover {
-  transform: scale(1.12);
-}
-
-.department-palette__color.is-selected {
-  outline: 2px solid var(--color-text);
-  outline-offset: 4px;
-}
-
-.department-palette__color svg {
-  filter: drop-shadow(
-    0 1px 2px var(--gray-500)
-  );
-}
-
-/* Поиск */
+/* Поисковая строка */
 
 .management__search {
   display: flex;
@@ -519,86 +485,7 @@
   outline: none;
 }
 
-/* Состав отдела */
-
-.department-members {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.department-member {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 13px;
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease;
-}
-
-.department-member:hover {
-  border-color: var(--blue-400);
-}
-
-.department-member.is-selected {
-  border-color: var(--blue-100);
-  background: var(--blue-50);
-}
-
-.department-member__avatar {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--blue-100);
-  color: var(--blue-900);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.department-member__info {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}
-
-.department-member__info strong {
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.department-member__info small {
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.department-member input[type='checkbox'] {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  margin: 0;
-  accent-color: var(--color-primary);
-  cursor: pointer;
-}
-
-.management__form-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-/* История действий */
+/* История действий — фильтры */
 
 .history-filters {
   display: grid;
@@ -609,8 +496,8 @@
 
 .history-filters__footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 24px;
@@ -628,16 +515,15 @@
   cursor: pointer;
 }
 
+/* История действий — список */
+
 .history-list {
   margin-top: 24px;
 }
 
 .history-item {
   display: grid;
-  grid-template-columns:
-    48px
-    minmax(0, 1fr)
-    auto;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: start;
   gap: 16px;
   padding: 20px 0;
@@ -743,6 +629,8 @@
   white-space: nowrap;
 }
 
+/* История действий — пагинация */
+
 .history-pagination {
   display: flex;
   align-items: center;
@@ -786,7 +674,7 @@
   margin: 0;
 }
 
-/* Состояния */
+/* Состояния и уведомления */
 
 .management__empty {
   padding: 36px 16px;
@@ -813,7 +701,7 @@
   color: var(--green-900);
 }
 
-/* Адаптивность */
+/* Планшеты */
 
 @media (max-width: 950px) {
   .department-grid {
@@ -825,6 +713,8 @@
     padding-top: 0;
   }
 }
+
+/* Мобильные устройства */
 
 @media (max-width: 680px) {
   .management {
@@ -840,7 +730,6 @@
   .management__dashboard,
   .department-grid,
   .management__fields,
-  .department-members,
   .history-filters {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -908,11 +797,11 @@
   }
 }
 
+/* Отключение анимаций */
+
 @media (prefers-reduced-motion: reduce) {
   .management__tile,
-  .department-card,
-  .department-palette__color,
-  .department-member {
+  .department-card {
     transition: none;
   }
 }

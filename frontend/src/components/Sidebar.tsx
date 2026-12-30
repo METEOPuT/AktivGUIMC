@@ -33,15 +33,13 @@ export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps
 
         <nav className="sidebar__nav">
           <Link to="/" className="sidebar__link" onClick={onLinkClick}>На главную</Link>
-          <Link to="/apply" className="sidebar__link" onClick={onLinkClick}>Подать заявку</Link>
-          <Link to="/applications" className="sidebar__link" onClick={onLinkClick}>Заявки (Админ)</Link>
+          <Link to="/news" className="sidebar__link" onClick={onLinkClick}>Новости</Link>
+          <Link to="/events" className="sidebar__link" onClick={onLinkClick}>Мероприятия</Link>
           <Link to="/activists" className="sidebar__link" onClick={onLinkClick}>Лента активистов</Link>
           <Link to="/birthdays" className="sidebar__link" onClick={onLinkClick}>Дни рождения</Link>
-          <Link to="/events" className="sidebar__link" onClick={onLinkClick}>Мероприятия</Link>
           <Link to="/events/create" className="sidebar__link" onClick={onLinkClick}>Создать мероприятие</Link>
-          <Link to="/news" className="sidebar__link" onClick={onLinkClick}>Новости</Link>
           <Link to="/news/manage" className="sidebar__link" onClick={onLinkClick}>Новости / SMM</Link>
-
+          <Link to="/apply" className="sidebar__link" onClick={onLinkClick}>Подать заявку</Link>
           {user && (
             <Link to="/management" className="sidebar__link" onClick={onLinkClick}>
               Панель управления
