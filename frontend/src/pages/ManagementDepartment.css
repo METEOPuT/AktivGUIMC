@@ -1,0 +1,132 @@
+/* Удаление отдела */
+
+.department-delete-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 26px;
+  border: 1px solid var(--red-100);
+  border-radius: 22px;
+  background: var(--red-50);
+}
+
+.department-delete-panel__info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.department-delete-panel__info h2 {
+  margin: 0 0 10px;
+  color: var(--red-900);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.department-delete-panel__info p {
+  max-width: 650px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.department-delete-panel__button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--red-500);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.department-delete-panel__button:hover {
+  background: var(--red-800);
+}
+
+.department-delete-panel__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.department-delete-panel__button:focus-visible {
+  outline: 2px solid var(--red-800);
+  outline-offset: 3px;
+}
+
+/* Недоступные участники */
+
+.department-unavailable {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--yellow-100);
+  border-radius: 12px;
+  background: var(--yellow-50);
+  color: var(--yellow-900);
+}
+
+.department-unavailable p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.department-unavailable__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.department-unavailable__item span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.department-unavailable__item button {
+  padding: 6px 12px;
+  border: 1px solid var(--red-100);
+  border-radius: 8px;
+  background: var(--red-50);
+  color: var(--red-900);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.department-unavailable__item button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Адаптивность */
+
+@media (max-width: 600px) {
+  .department-delete-panel {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+  }
+
+  .department-delete-panel__info {
+    min-width: 0;
+  }
+
+  .department-delete-panel__button {
+    width: 100%;
+  }
+}

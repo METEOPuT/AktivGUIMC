@@ -495,7 +495,6 @@ export class NewsService
     const due = await this.prisma.news.findMany({
       where: {
         status: 'SCHEDULED',
-
         publishAt: {
           lte: now,
         },
@@ -503,22 +502,44 @@ export class NewsService
 
       select: {
         id: true,
+        title: true,
         publishAt: true,
       },
     });
 
     await Promise.all(
       due.map((item) =>
-        this.prisma.news.updateMany({
-          where: {
-            id: item.id,
-            status: 'SCHEDULED',
-          },
+        this.prisma.$transaction(async (tx) => {
+          const updated = await tx.news.updateMany({
+            where: {
+              id: item.id,
+              status: 'SCHEDULED',
+              publishAt: item.publishAt,
+            },
 
-          data: {
-            status: 'PUBLISHED',
-            publishedAt: item.publishAt ?? now,
-          },
+            data: {
+              status: 'PUBLISHED',
+              publishedAt: item.publishAt ?? now,
+              publishAt: null,
+            },
+          });
+
+          if (updated.count === 0) {
+            return;
+          }
+
+          await tx.auditLog.create({
+            data: {
+              actorName: 'Система',
+
+              action: 'PUBLISH',
+              resource: 'Новости',
+              resourceId: item.id,
+
+              description:
+                `Автоматически опубликована новость «${item.title}»`,
+            },
+          });
         }),
       ),
     );

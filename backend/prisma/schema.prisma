@@ -49,17 +49,18 @@ model Activist {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   photoUrl String?
-  rating   Int    @default(0)
+  rating   Int     @default(0)
 
-  events EventParticipant[]
+  events         EventParticipant[]
+  ledDepartments Department[] @relation("DepartmentLeader")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Privilege {
-  id  String @id @default(uuid()) @db.Uuid
-  key String @unique
+  id   String @id @default(uuid()) @db.Uuid
+  key  String @unique
   name String
 
   departments Department[]    @relation("DepartmentPrivileges")
@@ -76,29 +77,36 @@ model UserPrivilege {
 }
 
 model Department {
-  id   String @id @default(uuid()) @db.Uuid
-  name String @unique
+  id               String  @id @default(uuid()) @db.Uuid
+  name             String  @unique
+  color            String  @default("--blue-500")
+  leaderActivistId String? @db.Uuid
 
-  privileges Privilege[] @relation("DepartmentPrivileges")
+  leader Activist? @relation("DepartmentLeader", fields: [leaderActivistId], references: [id], onDelete: SetNull)
+
+  privileges Privilege[]        @relation("DepartmentPrivileges")
   members    DepartmentMember[]
   roles      DepartmentRole[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model DepartmentMember {
-  userId       String     @db.Uuid
-  departmentId String     @db.Uuid
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  userId       String                 @db.Uuid
+  departmentId String                 @db.Uuid
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department             @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   roles        DepartmentMemberRole[]
 
   @@id([userId, departmentId])
 }
 
 model DepartmentRole {
-  id           String     @id @default(uuid()) @db.Uuid
+  id           String                 @id @default(uuid()) @db.Uuid
   name         String
-  departmentId String     @db.Uuid
-  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  departmentId String                 @db.Uuid
+  department   Department             @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   members      DepartmentMemberRole[]
 
   @@unique([departmentId, name])
@@ -207,4 +215,28 @@ model EventTask {
   updatedAt DateTime        @updatedAt
 
   @@index([eventId, sortOrder])
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+
+  actorId   String? @db.Uuid
+  actorName String
+
+  departmentIds   String[] @default([])
+  departmentNames String[] @default([])
+
+  action     String
+  resource   String
+  resourceId String?
+
+  description String
+  method      String?
+  fileCount   Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
 }

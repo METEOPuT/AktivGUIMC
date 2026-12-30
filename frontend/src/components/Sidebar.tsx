@@ -17,12 +17,18 @@ export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps
 
   return (
     <>
-      <div className={`sidebar-overlay ${isOpen ? 'is-open' : ''}`} onClick={onClose} />
-      
+      <div
+        className={`sidebar-overlay ${isOpen ? 'is-open' : ''}`}
+        onClick={onClose}
+      />
+
       <aside className={`sidebar ${isOpen ? 'is-open' : ''}`}>
         <div className="sidebar__header">
           <h2>Меню</h2>
-          <button onClick={onClose} className="sidebar__close">✕</button>
+
+          <button onClick={onClose} className="sidebar__close" aria-label="Закрыть меню">
+            ✕
+          </button>
         </div>
 
         <nav className="sidebar__nav">
@@ -35,17 +41,23 @@ export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps
           <Link to="/events/create" className="sidebar__link" onClick={onLinkClick}>Создать мероприятие</Link>
           <Link to="/news" className="sidebar__link" onClick={onLinkClick}>Новости</Link>
           <Link to="/news/manage" className="sidebar__link" onClick={onLinkClick}>Новости / SMM</Link>
+
+          {user && (
+            <Link to="/management" className="sidebar__link" onClick={onLinkClick}>
+              Панель управления
+            </Link>
+          )}
         </nav>
 
-        {/* --- БЛОК С АВТОРИЗАЦИЕЙ --- */}
         <div className="sidebar__footer">
           {user ? (
             <div className="sidebar__user-info">
               <span className="sidebar__user-name" title={`${user.surname} ${user.name}`}>
                 {user.surname} {user.name}
               </span>
-              <button 
-                onClick={onLogout} 
+
+              <button
+                onClick={onLogout}
                 className="sidebar__logout-btn"
                 title="Выйти"
                 aria-label="Выйти"
@@ -54,8 +66,11 @@ export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps
               </button>
             </div>
           ) : (
-            <button 
-              onClick={() => { onLinkClick(); navigate('/login'); }} 
+            <button
+              onClick={() => {
+                onLinkClick();
+                navigate('/login');
+              }}
               className="sidebar__login-btn"
             >
               <LogInIcon />
@@ -63,7 +78,6 @@ export function Sidebar({ isOpen, onClose, onLinkClick, onLogout }: SidebarProps
             </button>
           )}
         </div>
-        {/* ---------------------------------- */}
       </aside>
     </>
   );
