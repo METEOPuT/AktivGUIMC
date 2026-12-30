@@ -63,13 +63,36 @@
   gap: 24px;
 }
 
+/* Дети обёртки становятся элементами общей сетки */
+.news-admin__right-column {
+  display: contents;
+}
+
 .news-admin__editor,
-.news-admin__list-section {
+.news-admin__list-section,
+.news-admin__live-preview {
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: 18px;
   background: var(--color-surface);
+}
+
+/* Предпросмотр — на всю ширину верхней строки */
+.news-admin__live-preview {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+/* Редактор и список публикаций — рядом под предпросмотром */
+.news-admin__editor {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.news-admin__list-section {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .news-admin__section-title {
@@ -254,31 +277,17 @@
   white-space: nowrap;
 }
 
-.news-admin__live-preview {
-  display: grid;
-  gap: 10px;
-  margin: 4px 0 20px;
-}
-
-.news-admin__live-preview-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.news-admin__live-preview-heading h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.news-admin__live-preview-heading span {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-
 .news-admin__live-preview .news-feed__card {
   min-height: 220px;
+}
+
+.news-admin__live-preview .news-feed__body {
+  aspect-ratio: auto;
+  overflow: visible;
+}
+
+.news-admin__live-preview .news-feed__card--no-image .news-feed__body {
+  min-height: 260px;
 }
 
 .news-admin__image-row {
@@ -459,6 +468,12 @@
   .news-admin__layout {
     grid-template-columns: 1fr;
   }
+
+  .news-admin__editor,
+  .news-admin__list-section {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 600px) {
@@ -473,18 +488,13 @@
   }
 
   .news-admin__editor,
-  .news-admin__list-section {
+  .news-admin__list-section,
+  .news-admin__live-preview {
     padding: 17px;
   }
 
   .news-admin__image-row {
     grid-template-columns: 1fr;
-  }
-
-  .news-admin__live-preview-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
   }
 
   .news-admin__preview-wrap {

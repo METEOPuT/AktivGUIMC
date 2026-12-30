@@ -82,7 +82,7 @@
   display: flex;
   grid-column: 1;
   grid-row: 2;
-  gap: 4px;
+  gap: 10px;
   width: 100%;
   padding: 10px 0;
 }
@@ -90,11 +90,11 @@
 .news-feed .news-feed__photo-indicator {
   flex: 1 1 0;
   min-width: 0;
-  height: 4px;
+  height: 10px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background-color: #cbd0d5;
+  background-color: var(--gray-100);
   cursor: pointer;
   transition:
     background-color 160ms ease,
@@ -102,11 +102,11 @@
 }
 
 .news-feed .news-feed__photo-indicator.is-active {
-  background-color: var(--color-primary, #0753a1);
+  background-color: var(--color-primary, --blue-500);
 }
 
 .news-feed .news-feed__photo-indicator:focus-visible {
-  outline: 2px solid var(--color-primary, #0753a1);
+  outline: 2px solid var(--color-primary, --blue-500);
   outline-offset: 3px;
 }
 

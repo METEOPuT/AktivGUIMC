@@ -380,31 +380,6 @@ export function NewsManagementPage() {
               </div>
             )}
 
-            <section
-              className="news-admin__live-preview"
-              aria-label="Предпросмотр новости"
-            >
-              <div className="news-admin__live-preview-heading">
-                <h3>Предпросмотр на главной</h3>
-                <span>Так будет выглядеть карточка</span>
-              </div>
-
-              <NewsCardPreview
-                title={title.trim() || 'Заголовок новости'}
-                text={
-                  excerpt.trim() ||
-                  content.trim() ||
-                  'Текст новости появится здесь.'
-                }
-                images={previewImages}
-                publishedAt={
-                  publishMode === 'SCHEDULED' && publishAt
-                    ? new Date(publishAt).toISOString()
-                    : editing?.publishedAt ?? new Date().toISOString()
-                }
-              />
-            </section>
-
             <div className="news-admin__publish-row">
               <label className="news-admin__field">
                 Публикация
@@ -455,140 +430,173 @@ export function NewsManagementPage() {
           </form>
         </section>
 
-        <section className="news-admin__list-section">
-          <div className="news-admin__section-title">
-            <div>
-              <h2>Публикации</h2>
-              <p className="news-admin__showcase-count">
-                Витрина главной: {featuredCount}/3
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="news-admin__refresh"
-              onClick={() => void reload()}
-            >
-              Обновить
-            </button>
-          </div>
-
-          <div className="news-admin__tabs">
-            {tabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                className={activeTab === tab.value ? 'is-active' : ''}
-                onClick={() => setActiveTab(tab.value)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <section className="news-admin__showcase">
-            <div className="news-admin__showcase-heading">
+        <div className="news-admin__right-column">
+          <section
+            className="news-admin__live-preview"
+            aria-label="Предпросмотр новости"
+          >
+            <div className="news-admin__section-title">
               <div>
-                <h3>Витрина главной</h3>
-                <p>Выбери до трёх опубликованных новостей.</p>
+                <h2>Предпросмотр</h2>
+                <p className="news-admin__showcase-count">
+                  Так карточка будет выглядеть на главной
+                </p>
               </div>
-              <strong>{featuredCount}/3</strong>
             </div>
 
-            {featuredNews.length === 0 ? (
-              <p className="news-admin__showcase-empty">
-                Пока ничего не добавлено.
+            <div className="news-feed">
+              <NewsCardPreview
+                title={title.trim() || 'Заголовок новости'}
+                text={
+                  excerpt.trim() ||
+                  content.trim() ||
+                  'Текст новости появится здесь.'
+                }
+                images={previewImages}
+                publishedAt={
+                  publishMode === 'SCHEDULED' && publishAt
+                    ? new Date(publishAt).toISOString()
+                    : editing?.publishedAt ?? new Date().toISOString()
+                }
+              />
+            </div>
+          </section>
+
+          <section className="news-admin__list-section">
+            <div className="news-admin__section-title">
+              <div>
+                <h2>Публикации</h2>
+                <p className="news-admin__showcase-count">
+                  Витрина главной: {featuredCount}/3
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="news-admin__refresh"
+                onClick={() => void reload()}
+              >
+                Обновить
+              </button>
+            </div>
+
+            <div className="news-admin__tabs">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  className={activeTab === tab.value ? 'is-active' : ''}
+                  onClick={() => setActiveTab(tab.value)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <section className="news-admin__showcase">
+              <div className="news-admin__showcase-heading">
+                <div>
+                  <h3>Витрина главной</h3>
+                  <p>Выбери до трёх опубликованных новостей.</p>
+                </div>
+                <strong>{featuredCount}/3</strong>
+              </div>
+
+              {featuredNews.length === 0 ? (
+                <p className="news-admin__showcase-empty">
+                  Пока ничего не добавлено.
+                </p>
+              ) : (
+                <div className="news-admin__showcase-items">
+                  {featuredNews.map((item) => (
+                    <div className="news-admin__showcase-item" key={item.id}>
+                      {item.imageUrls[0] && (
+                        <img src={`${API_URL}${item.imageUrls[0]}`} alt="" />
+                      )}
+                      <span>{item.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => void toggleFeatured(item)}
+                      >
+                        Снять
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {isLoading ? (
+              <p className="news-admin__empty">Загружаю новости…</p>
+            ) : sortedNews.length === 0 ? (
+              <p className="news-admin__empty">
+                В этом разделе пока нет новостей.
               </p>
             ) : (
-              <div className="news-admin__showcase-items">
-                {featuredNews.map((item) => (
-                  <div className="news-admin__showcase-item" key={item.id}>
+              <div className="news-admin__items">
+                {sortedNews.map((item) => (
+                  <article className="news-admin__item" key={item.id}>
                     {item.imageUrls[0] && (
-                      <img src={`${API_URL}${item.imageUrls[0]}`} alt="" />
+                      <img
+                        src={`${API_URL}${item.imageUrls[0]}`}
+                        alt=""
+                        className="news-admin__item-image"
+                      />
                     )}
-                    <span>{item.title}</span>
-                    <button
-                      type="button"
-                      onClick={() => void toggleFeatured(item)}
-                    >
-                      Снять
-                    </button>
-                  </div>
+
+                    <div className="news-admin__item-body">
+                      <div className="news-admin__item-meta">
+                        <span
+                          className={`news-admin__status news-admin__status--${item.status.toLowerCase()}`}
+                        >
+                          {statusNames[item.status]}
+                        </span>
+                        <time>
+                          {item.status === 'SCHEDULED'
+                            ? displayDate(item.publishAt)
+                            : displayDate(item.publishedAt ?? item.updatedAt)}
+                        </time>
+                      </div>
+
+                      <h3>{item.title}</h3>
+                      <p>{item.excerpt || item.content}</p>
+
+                      <div className="news-admin__item-actions">
+                        <button
+                          type="button"
+                          onClick={() => startEditing(item)}
+                        >
+                          Редактировать
+                        </button>
+
+                        {item.status === 'PUBLISHED' && (
+                          <button
+                            type="button"
+                            className={item.isFeatured ? 'is-featured' : ''}
+                            disabled={!item.isFeatured && featuredCount >= 3}
+                            onClick={() => void toggleFeatured(item)}
+                          >
+                            {item.isFeatured
+                              ? 'Снять с витрины'
+                              : 'На витрину'}
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          className="is-danger"
+                          onClick={() => void remove(item)}
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    </div>
+                  </article>
                 ))}
               </div>
             )}
           </section>
-
-          {isLoading ? (
-            <p className="news-admin__empty">Загружаю новости…</p>
-          ) : sortedNews.length === 0 ? (
-            <p className="news-admin__empty">
-              В этом разделе пока нет новостей.
-            </p>
-          ) : (
-            <div className="news-admin__items">
-              {sortedNews.map((item) => (
-                <article className="news-admin__item" key={item.id}>
-                  {item.imageUrls[0] && (
-                    <img
-                      src={`${API_URL}${item.imageUrls[0]}`}
-                      alt=""
-                      className="news-admin__item-image"
-                    />
-                  )}
-
-                  <div className="news-admin__item-body">
-                    <div className="news-admin__item-meta">
-                      <span
-                        className={`news-admin__status news-admin__status--${item.status.toLowerCase()}`}
-                      >
-                        {statusNames[item.status]}
-                      </span>
-                      <time>
-                        {item.status === 'SCHEDULED'
-                          ? displayDate(item.publishAt)
-                          : displayDate(item.publishedAt ?? item.updatedAt)}
-                      </time>
-                    </div>
-
-                    <h3>{item.title}</h3>
-                    <p>{item.excerpt || item.content}</p>
-
-                    <div className="news-admin__item-actions">
-                      <button
-                        type="button"
-                        onClick={() => startEditing(item)}
-                      >
-                        Редактировать
-                      </button>
-
-                      {item.status === 'PUBLISHED' && (
-                        <button
-                          type="button"
-                          className={item.isFeatured ? 'is-featured' : ''}
-                          disabled={!item.isFeatured && featuredCount >= 3}
-                          onClick={() => void toggleFeatured(item)}
-                        >
-                          {item.isFeatured
-                            ? 'Снять с витрины'
-                            : 'На витрину'}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className="is-danger"
-                        onClick={() => void remove(item)}
-                      >
-                        Удалить
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+        </div>
       </div>
     </main>
   );
