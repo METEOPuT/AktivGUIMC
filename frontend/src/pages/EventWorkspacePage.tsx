@@ -30,9 +30,9 @@ import type {
 import './EventWorkspacePage.css';
 
 const contributionLabels: Record<EventContribution, string> = {
-  PARTICIPANT: 'Орг',
+  PARTICIPANT: 'Организатор',
   AUTHOR: 'Автор',
-  DISTINGUISHED: 'Активный орг',
+  DISTINGUISHED: 'Активный организатор',
 };
 
 const nextTaskStatus: Record<EventTaskStatus, EventTaskStatus> = {
@@ -359,8 +359,8 @@ export function EventWorkspacePage({
 
           <p>
             Коэффициенты сохранены при создании мероприятия:
-            Орг — {event.orgPercent}%,
-            Активный орг — {event.activeOrgPercent}%,
+            Организатор — {event.orgPercent}%,
+            Активный организатор — {event.activeOrgPercent}%,
             Автор — {event.authorPercent}%.
           </p>
 

@@ -42,13 +42,13 @@ const fields: {
   },
   {
     key: 'orgPercent',
-    label: 'Орг, %',
+    label: 'Организатор, %',
     min: 0,
     max: 1000,
   },
   {
     key: 'activeOrgPercent',
-    label: 'Активный орг, %',
+    label: 'Активный организатор, %',
     min: 0,
     max: 1000,
   },
