@@ -32,4 +32,9 @@ export class SaveNewsDto {
   @IsOptional()
   @IsString()
   keepImageUrls?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  imageCrops?: string;
 }

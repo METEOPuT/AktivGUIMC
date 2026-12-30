@@ -1,165 +1,220 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+
 import { fetchPublishedNews } from '../features/news/api';
 import type { NewsItem } from '../features/news/types';
+
+import {
+  imageSource,
+  NewsMediaIcon,
+} from '../features/news/NewsFeed';
+
 import './NewsDetailPage.css';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
-
-function imageSource(imageUrl: string) {
-  if (
-    imageUrl.startsWith('http://') ||
-    imageUrl.startsWith('https://') ||
-    imageUrl.startsWith('blob:') ||
-    imageUrl.startsWith('data:')
-  ) {
-    return imageUrl;
-  }
-
-  return `${API_URL}${imageUrl}`;
-}
-
-function collageClassName(imageCount: number) {
-  if (imageCount === 1) return 'news-detail-page__collage--single';
-  if (imageCount === 2) return 'news-detail-page__collage--two';
-  if (imageCount === 3) return 'news-detail-page__collage--three';
-  return 'news-detail-page__collage--many';
-}
+type NewsArticleData = Pick<
+  NewsItem,
+  'id' | 'title' | 'content' | 'imageUrls' | 'publishedAt'
+>;
 
 export function NewsDetailPage() {
   const { newsId } = useParams();
   const location = useLocation();
-  const routeNews = (location.state as { news?: NewsItem } | null)?.news;
-  const matchingRouteNews =
-    routeNews && routeNews.id === newsId ? routeNews : null;
+  const navigate = useNavigate();
 
-  const [news, setNews] = useState<NewsItem | null>(matchingRouteNews);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
-  const viewerRef = useRef<HTMLDialogElement>(null);
+  const [news, setNews] = useState<NewsItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const origin = location.state as {
+    fromNewsFeed?: boolean;
+    from?: string;
+  } | null;
 
   useEffect(() => {
     let active = true;
 
-    setHasError(false);
+    window.scrollTo(0, 0);
 
-    if (matchingRouteNews) {
-      setNews(matchingRouteNews);
-      setIsLoading(false);
-
-      return () => {
-        active = false;
-      };
-    }
-
+    setLoading(true);
+    setError(false);
     setNews(null);
-    setIsLoading(true);
 
     fetchPublishedNews()
       .then((items) => {
-        if (!active) return;
-
-        setNews(items.find((item) => item.id === newsId) ?? null);
+        if (active) {
+          setNews(
+            items.find((item) => item.id === newsId) ?? null,
+          );
+        }
       })
       .catch(() => {
-        if (active) setHasError(true);
+        if (active) setError(true);
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        if (active) setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [newsId, location.key, matchingRouteNews]);
+  }, [newsId]);
 
-  useEffect(() => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-
-    if (activePhotoIndex !== null && !viewer.open) {
-      viewer.showModal();
-    } else if (activePhotoIndex === null && viewer.open) {
-      viewer.close();
-    }
-  }, [activePhotoIndex]);
-
-  const photoCount = news?.imageUrls.length ?? 0;
-
-  const showPreviousPhoto = () => {
-    if (photoCount < 2 || activePhotoIndex === null) return;
-
-    setActivePhotoIndex(
-      (activePhotoIndex - 1 + photoCount) % photoCount,
-    );
-  };
-
-  const showNextPhoto = () => {
-    if (photoCount < 2 || activePhotoIndex === null) return;
-
-    setActivePhotoIndex((activePhotoIndex + 1) % photoCount);
-  };
-
-  const closeOnBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) {
-      setActivePhotoIndex(null);
+  const goBack = () => {
+    if (origin?.fromNewsFeed) {
+      navigate(-1);
+    } else {
+      navigate('/news', { replace: true });
     }
   };
 
-  if (isLoading) {
-    return (
-      <main className="news-detail-page">
-        <p className="news-detail-page__message">Загружаем новость…</p>
-      </main>
-    );
-  }
+  const backLabel =
+    origin?.from === '/'
+      ? 'На главную'
+      : 'Ко всем новостям';
 
-  if (hasError) {
+  if (loading || error || !news) {
     return (
       <main className="news-detail-page">
-        <Link className="news-detail-page__back" to="/news">
-          ← Ко всем новостям
-        </Link>
+        <button
+          type="button"
+          className="news-detail-page__back"
+          onClick={goBack}
+        >
+          <NewsMediaIcon direction="left" />
+          {backLabel}
+        </button>
+
         <p className="news-detail-page__message">
-          Не удалось загрузить новость. Попробуйте обновить страницу.
+          {loading
+            ? 'Загружаем новость…'
+            : error
+              ? 'Не удалось загрузить новость.'
+              : 'Новость не найдена.'}
         </p>
       </main>
     );
   }
 
-  if (!news) {
-    return (
-      <main className="news-detail-page">
-        <Link className="news-detail-page__back" to="/news">
-          ← Ко всем новостям
-        </Link>
-        <p className="news-detail-page__message">Новость не найдена.</p>
-      </main>
+  return (
+    <NewsArticle
+      key={news.id}
+      news={news}
+      onBack={goBack}
+      backLabel={backLabel}
+    />
+  );
+}
+
+export function NewsArticle({
+  news,
+  onBack,
+  backLabel,
+  isPreview = false,
+}: {
+  news: NewsArticleData;
+  onBack: () => void;
+  backLabel: string;
+  isPreview?: boolean;
+}) {
+  const [activePhoto, setActivePhoto] =
+    useState<number | null>(null);
+
+  const photoCount = news.imageUrls.length;
+  const viewerRef = useRef<HTMLDialogElement>(null);
+
+  const isViewerOpen = activePhoto !== null;
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+
+    if (!viewer) return;
+
+    if (isViewerOpen && !viewer.open) {
+      viewer.showModal();
+    }
+
+    if (!isViewerOpen && viewer.open) {
+      viewer.close();
+    }
+
+    if (!isViewerOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isViewerOpen]);
+
+  const showPrevious = () => {
+    setActivePhoto((current) =>
+      current === null || photoCount < 2
+        ? current
+        : (current - 1 + photoCount) % photoCount,
     );
-  }
+  };
+
+  const showNext = () => {
+    setActivePhoto((current) =>
+      current === null || photoCount < 2
+        ? current
+        : (current + 1) % photoCount,
+    );
+  };
 
   return (
     <main className="news-detail-page">
-      <Link className="news-detail-page__back" to="/news">
-        ← Ко всем новостям
-      </Link>
+      <div className="news-detail-page__toolbar">
+        <button
+          type="button"
+          className="news-detail-page__back"
+          onClick={onBack}
+        >
+          <NewsMediaIcon direction="left" />
+          {backLabel}
+        </button>
+
+        {isPreview && (
+          <span className="news-detail-page__preview-label">
+            Предпросмотр новости
+          </span>
+        )}
+      </div>
 
       {photoCount > 0 && (
         <section
-          className={`news-detail-page__collage ${collageClassName(photoCount)}`}
+          className={`news-detail-page__collage news-detail-page__collage--${
+            photoCount === 1
+              ? 'single'
+              : photoCount === 2
+                ? 'two'
+                : photoCount === 3
+                  ? 'three'
+                  : 'many'
+          }`}
           aria-label="Фотографии новости"
         >
-          {news.imageUrls.map((imageUrl, index) => (
+          {news.imageUrls.map((url, index) => (
             <button
-              key={`${news.id}-image-${index}`}
+              key={`${news.id}-photo-${index}`}
               type="button"
               className="news-detail-page__collage-photo"
-              aria-label={`Открыть фото ${index + 1} из ${photoCount}`}
-              onClick={() => setActivePhotoIndex(index)}
+              onClick={() => setActivePhoto(index)}
+              aria-label={`Открыть фото ${index + 1}`}
             >
               <img
-                src={imageSource(imageUrl)}
+                src={imageSource(url)}
                 alt={`Фото ${index + 1} к новости «${news.title}»`}
               />
             </button>
@@ -169,7 +224,7 @@ export function NewsDetailPage() {
 
       <article className="news-detail-page__article">
         {news.publishedAt && (
-          <time>
+          <time dateTime={news.publishedAt}>
             {new Intl.DateTimeFormat('ru-RU', {
               dateStyle: 'long',
             }).format(new Date(news.publishedAt))}
@@ -184,52 +239,68 @@ export function NewsDetailPage() {
         ref={viewerRef}
         className="news-detail-page__viewer"
         aria-label="Просмотр фотографии"
-        onClose={() => setActivePhotoIndex(null)}
-        onClick={closeOnBackdrop}
+        onClose={() => setActivePhoto(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setActivePhoto(null);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') {
+            showPrevious();
+          }
+
+          if (event.key === 'ArrowRight') {
+            showNext();
+          }
+        }}
       >
-        {activePhotoIndex !== null && (
-          <div className="news-detail-page__viewer-content">
+        {activePhoto !== null && (
+          <>
             <button
               type="button"
-              className="news-detail-page__viewer-close"
+              className="news-media-button news-detail-page__viewer-close"
               aria-label="Закрыть фото"
-              onClick={() => setActivePhotoIndex(null)}
+              onClick={() => setActivePhoto(null)}
+              autoFocus
             >
-              ×
+              <NewsMediaIcon direction="close" />
             </button>
 
-            <img
-              className="news-detail-page__viewer-image"
-              src={imageSource(news.imageUrls[activePhotoIndex])}
-              alt={`Фото ${activePhotoIndex + 1} к новости «${news.title}»`}
-            />
+            <div className="news-detail-page__viewer-stage">
+              <img
+                className="news-detail-page__viewer-image"
+                src={imageSource(news.imageUrls[activePhoto])}
+                alt={`Фото ${activePhoto + 1} из ${photoCount}`}
+              />
+            </div>
 
             {photoCount > 1 && (
               <>
                 <button
                   type="button"
-                  className="news-detail-page__viewer-arrow news-detail-page__viewer-arrow--left"
+                  className="news-media-button news-detail-page__viewer-arrow news-detail-page__viewer-arrow--left"
                   aria-label="Предыдущее фото"
-                  onClick={showPreviousPhoto}
+                  onClick={showPrevious}
                 >
-                  ‹
+                  <NewsMediaIcon direction="left" />
                 </button>
 
                 <button
                   type="button"
-                  className="news-detail-page__viewer-arrow news-detail-page__viewer-arrow--right"
+                  className="news-media-button news-detail-page__viewer-arrow news-detail-page__viewer-arrow--right"
                   aria-label="Следующее фото"
-                  onClick={showNextPhoto}
+                  onClick={showNext}
                 >
-                  ›
+                  <NewsMediaIcon direction="right" />
                 </button>
 
                 <span className="news-detail-page__viewer-count">
-                  {activePhotoIndex + 1} / {photoCount}
+                  {activePhoto + 1} / {photoCount}
                 </span>
               </>
             )}
-          </div>
+          </>
         )}
       </dialog>
     </main>

@@ -1,17 +1,50 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+
 import { useAuth } from '../context/AuthContext';
+
 import {
   deleteNews,
   fetchManagedNews,
   saveNews,
   setNewsFeatured,
 } from '../features/news/api';
-import type { NewsItem, NewsStatus } from '../features/news/types';
-import '../features/news/NewsFeed.css';
+
+import type {
+  ImageCrop,
+  NewsItem,
+  NewsStatus,
+} from '../features/news/types';
+
+import {
+  imageSource,
+  NewsCard,
+  type NewsCardData,
+} from '../features/news/NewsFeed';
+
+import { NewsCropEditor } from '../features/news/NewsCropEditor';
+import { NewsArticle } from './NewsDetailPage';
+
 import './NewsManagementPage.css';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+interface DraftPhoto {
+  id: string;
+  url: string;
+  file?: File;
+  crop: ImageCrop | null;
+}
 
 const statusNames: Record<NewsStatus, string> = {
   DRAFT: 'Черновик',
@@ -19,7 +52,10 @@ const statusNames: Record<NewsStatus, string> = {
   PUBLISHED: 'Опубликована',
 };
 
-const tabs: Array<{ value: NewsStatus | 'ALL'; label: string }> = [
+const tabs: Array<{
+  value: NewsStatus | 'ALL';
+  label: string;
+}> = [
   { value: 'ALL', label: 'Все' },
   { value: 'DRAFT', label: 'Черновики' },
   { value: 'SCHEDULED', label: 'Отложенные' },
@@ -32,7 +68,9 @@ function toLocalInput(value: string | null) {
   const date = new Date(value);
   const offset = date.getTimezoneOffset() * 60_000;
 
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+  return new Date(date.getTime() - offset)
+    .toISOString()
+    .slice(0, 16);
 }
 
 function displayDate(value: string | null) {
@@ -47,23 +85,38 @@ function displayDate(value: string | null) {
 export function NewsManagementPage() {
   const { isAuthenticated } = useAuth();
 
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const objectUrls = useRef(new Set<string>());
+  const previewScroll = useRef<number | null>(null);
+
   const [news, setNews] = useState<NewsItem[]>([]);
-  const [activeTab, setActiveTab] = useState<NewsStatus | 'ALL'>('ALL');
   const [editing, setEditing] = useState<NewsItem | null>(null);
-  const [keptImageUrls, setKeptImageUrls] = useState<string[]>([]);
-  const [newImages, setNewImages] = useState<File[]>([]);
-  const [newImagePreviewUrls, setNewImagePreviewUrls] = useState<string[]>([]);
+
+  const [activeTab, setActiveTab] =
+    useState<NewsStatus | 'ALL'>('ALL');
+
+  const [photos, setPhotos] = useState<DraftPhoto[]>([]);
+  const [activeCropId, setActiveCropId] =
+    useState<string | null>(null);
+
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
+
   const [publishAt, setPublishAt] = useState('');
-  const [publishMode, setPublishMode] = useState<
-    'DRAFT' | 'PUBLISHED' | 'SCHEDULED'
-  >('DRAFT');
+  const [publishMode, setPublishMode] =
+    useState<NewsStatus>('DRAFT');
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const isFullPreview =
+    searchParams.get('preview') === '1';
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -83,53 +136,101 @@ export function NewsManagementPage() {
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const featuredNews = news
-    .filter((item) => item.status === 'PUBLISHED' && item.isFeatured)
-    .sort((a, b) => a.featuredOrder - b.featuredOrder);
-
-  const featuredCount = featuredNews.length;
-
-  const sortedNews = useMemo(
-    () => news.filter((item) => activeTab === 'ALL' || item.status === activeTab),
-    [news, activeTab],
-  );
+    if (isAuthenticated) {
+      void reload();
+    }
+  }, [reload, isAuthenticated]);
 
   useEffect(() => {
-    const urls = newImages.map((file) => URL.createObjectURL(file));
-    setNewImagePreviewUrls(urls);
+    const urls = objectUrls.current;
 
     return () => {
       urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
     };
-  }, [newImages]);
+  }, []);
 
-  const previewImages = useMemo(
-    () => [
-      ...keptImageUrls.map((url) => `${API_URL}${url}`),
-      ...newImagePreviewUrls,
-    ],
-    [keptImageUrls, newImagePreviewUrls],
+  useEffect(() => {
+    if (isFullPreview) {
+      window.scrollTo(0, 0);
+    } else if (previewScroll.current !== null) {
+      window.scrollTo(0, previewScroll.current);
+      previewScroll.current = null;
+    }
+  }, [isFullPreview]);
+
+  const releasePhotos = () => {
+    objectUrls.current.forEach((url) =>
+      URL.revokeObjectURL(url),
+    );
+
+    objectUrls.current.clear();
+  };
+
+  const featuredNews = news
+    .filter(
+      (item) =>
+        item.status === 'PUBLISHED' && item.isFeatured,
+    )
+    .sort(
+      (a, b) => a.featuredOrder - b.featuredOrder,
+    );
+
+  const featuredCount = featuredNews.length;
+
+  const filteredNews = news.filter(
+    (item) =>
+      activeTab === 'ALL' || item.status === activeTab,
   );
 
+  const previewDate =
+    publishMode === 'SCHEDULED' &&
+    publishAt &&
+    Number.isFinite(new Date(publishAt).getTime())
+      ? new Date(publishAt).toISOString()
+      : editing?.publishedAt ?? new Date().toISOString();
+
+  const previewItem: NewsCardData = {
+    id: 'preview',
+    title: title.trim() || 'Заголовок новости',
+    excerpt: excerpt.trim() || null,
+    content:
+      content.trim() ||
+      'Полный текст новости появится здесь.',
+    imageUrls: photos.map((photo) => photo.url),
+    imageCrops: photos.map((photo) => photo.crop),
+    publishedAt: previewDate,
+  };
+
   const clearForm = () => {
+    releasePhotos();
+
     setEditing(null);
-    setKeptImageUrls([]);
-    setNewImages([]);
+    setPhotos([]);
+    setActiveCropId(null);
     setTitle('');
     setExcerpt('');
     setContent('');
     setPublishAt('');
     setPublishMode('DRAFT');
+    setError('');
     setSuccess('');
   };
 
   const startEditing = (item: NewsItem) => {
+    releasePhotos();
+
     setEditing(item);
-    setKeptImageUrls([...item.imageUrls]);
-    setNewImages([]);
+
+    setPhotos(
+      item.imageUrls.map((url, index) => ({
+        id: `${item.id}-${index}`,
+        url,
+        crop: item.imageCrops?.[index] ?? null,
+      })),
+    );
+
+    setActiveCropId(null);
     setTitle(item.title);
     setExcerpt(item.excerpt ?? '');
     setContent(item.content);
@@ -140,33 +241,134 @@ export function NewsManagementPage() {
 
     document
       .querySelector('.news-admin__editor')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
   };
 
   const addImages = (files: FileList | null) => {
     if (!files) return;
 
+    setError('');
+
     const selected = Array.from(files);
     const availableCount = Math.max(
       0,
-      10 - keptImageUrls.length - newImages.length,
+      10 - photos.length,
     );
 
-    if (selected.length > availableCount) {
-      setError('У новости может быть не больше 10 фотографий.');
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+    ];
+
+    const validFiles = selected.filter(
+      (file) =>
+        allowedTypes.includes(file.type) &&
+        file.size <= 5 * 1024 * 1024,
+    );
+
+    if (validFiles.length !== selected.length) {
+      setError(
+        'Разрешены JPG, PNG, GIF и WEBP размером до 5 МБ.',
+      );
     }
 
-    setNewImages((current) => [
-      ...current,
-      ...selected.slice(0, availableCount),
-    ]);
+    if (validFiles.length > availableCount) {
+      setError(
+        'У новости может быть не больше 10 фотографий.',
+      );
+    }
+
+    const added = validFiles
+      .slice(0, availableCount)
+      .map((file) => {
+        const url = URL.createObjectURL(file);
+
+        objectUrls.current.add(url);
+
+        return {
+          id: url,
+          url,
+          file,
+          crop: null,
+        } satisfies DraftPhoto;
+      });
+
+    setPhotos((current) => [...current, ...added]);
+
+    if (added.length > 0) {
+      setActiveCropId(added[0].id);
+    }
+  };
+
+  const removePhoto = (id: string) => {
+    const photo = photos.find((item) => item.id === id);
+
+    if (photo?.file) {
+      URL.revokeObjectURL(photo.url);
+      objectUrls.current.delete(photo.url);
+    }
+
+    setPhotos((current) =>
+      current.filter((item) => item.id !== id),
+    );
+
+    if (activeCropId === id) {
+      setActiveCropId(null);
+    }
+  };
+
+  const changeCrop = (
+    id: string,
+    crop: ImageCrop | null,
+  ) => {
+    setPhotos((current) =>
+      current.map((photo) =>
+        photo.id === id
+          ? { ...photo, crop }
+          : photo,
+      ),
+    );
+  };
+
+  const openPreview = () => {
+    previewScroll.current = window.scrollY;
+
+    const next = new URLSearchParams(searchParams);
+    next.set('preview', '1');
+
+    setSearchParams(next, {
+      state: { smmNewsPreview: true },
+    });
+  };
+
+  const closePreview = () => {
+    const state = location.state as {
+      smmNewsPreview?: boolean;
+    } | null;
+
+    if (state?.smmNewsPreview) {
+      navigate(-1);
+      return;
+    }
+
+    const next = new URLSearchParams(searchParams);
+    next.delete('preview');
+
+    setSearchParams(next, { replace: true });
   };
 
   const toggleFeatured = async (item: NewsItem) => {
-    setError('');
-
     try {
-      await setNewsFeatured(item.id, !item.isFeatured);
+      await setNewsFeatured(
+        item.id,
+        !item.isFeatured,
+      );
+
       await reload();
     } catch (requestError) {
       setError(
@@ -179,6 +381,7 @@ export function NewsManagementPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+
     setError('');
     setSuccess('');
 
@@ -187,34 +390,67 @@ export function NewsManagementPage() {
       return;
     }
 
+    const existingPhotos = photos.filter(
+      (photo) => !photo.file,
+    );
+
+    const newPhotos = photos.filter(
+      (photo) => photo.file,
+    );
+
+    const orderedPhotos = [
+      ...existingPhotos,
+      ...newPhotos,
+    ];
+
     const data = new FormData();
+
     data.set('title', title.trim());
     data.set('excerpt', excerpt.trim());
     data.set('content', content.trim());
     data.set('status', publishMode);
 
     if (publishMode === 'SCHEDULED') {
-      data.set('publishAt', new Date(publishAt).toISOString());
+      data.set(
+        'publishAt',
+        new Date(publishAt).toISOString(),
+      );
     }
 
     if (editing) {
-      data.set('keepImageUrls', JSON.stringify(keptImageUrls));
+      data.set(
+        'keepImageUrls',
+        JSON.stringify(
+          existingPhotos.map((photo) => photo.url),
+        ),
+      );
     }
 
-    for (const file of newImages) {
-      data.append('images', file);
+    data.set(
+      'imageCrops',
+      JSON.stringify(
+        orderedPhotos.map((photo) => photo.crop),
+      ),
+    );
+
+    for (const photo of newPhotos) {
+      if (photo.file) {
+        data.append('images', photo.file);
+      }
     }
 
     setIsSaving(true);
 
     try {
       await saveNews(data, editing?.id);
+
       const message = editing
         ? 'Изменения сохранены.'
         : 'Новость сохранена.';
 
       clearForm();
       setSuccess(message);
+
       await reload();
     } catch (requestError) {
       setError(
@@ -227,8 +463,14 @@ export function NewsManagementPage() {
     }
   };
 
-  const remove = async (item: NewsItem) => {
-    if (!window.confirm(`Удалить новость «${item.title}»?`)) return;
+  const removeNews = async (item: NewsItem) => {
+    if (
+      !window.confirm(
+        `Удалить новость «${item.title}»?`,
+      )
+    ) {
+      return;
+    }
 
     try {
       await deleteNews(item.id);
@@ -251,20 +493,62 @@ export function NewsManagementPage() {
     return <Navigate to="/login" replace />;
   }
 
+  if (isFullPreview) {
+    return (
+      <NewsArticle
+        news={previewItem}
+        onBack={closePreview}
+        backLabel="Вернуться к редактированию"
+        isPreview
+      />
+    );
+  }
+
   return (
     <main className="news-admin">
       <header className="news-admin__header">
         <div>
-          <span className="news-admin__eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</span>
           <h1>Новости и публикации</h1>
-          <p>Создавайте новости, планируйте публикации и управляйте лентой.</p>
+          <p>
+            Создавайте новости, планируйте публикации
+            и управляйте лентой.
+          </p>
         </div>
       </header>
 
       <div className="news-admin__layout">
+        {/* Предпросмотр на всю ширину */}
+
+        <section className="news-admin__live-preview">
+          <div className="news-admin__section-title">
+            <h2>Предпросмотр</h2>
+
+            <button
+              type="button"
+              className="news-admin__text-button"
+              onClick={openPreview}
+            >
+              Открыть полную новость →
+            </button>
+          </div>
+
+          <div className="news-feed">
+            <NewsCard
+              item={previewItem}
+              onOpen={openPreview}
+            />
+          </div>
+        </section>
+
+        {/* Редактор */}
+
         <section className="news-admin__editor">
           <div className="news-admin__section-title">
-            <h2>{editing ? 'Редактирование новости' : 'Создать новость'}</h2>
+            <h2>
+              {editing
+                ? 'Редактирование новости'
+                : 'Создать новость'}
+            </h2>
 
             {editing && (
               <button
@@ -272,7 +556,7 @@ export function NewsManagementPage() {
                 className="news-admin__text-button"
                 onClick={clearForm}
               >
-                Отменить редактирование
+                Отменить
               </button>
             )}
           </div>
@@ -280,39 +564,49 @@ export function NewsManagementPage() {
           <form onSubmit={submit}>
             <label className="news-admin__field">
               Заголовок
+
               <input
                 required
                 maxLength={180}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) =>
+                  setTitle(event.target.value)
+                }
                 placeholder="О чём эта новость?"
               />
             </label>
 
             <label className="news-admin__field">
               Краткое описание
+
               <textarea
                 maxLength={500}
                 rows={3}
                 value={excerpt}
-                onChange={(event) => setExcerpt(event.target.value)}
-                placeholder="Короткий текст для карточки новости"
+                onChange={(event) =>
+                  setExcerpt(event.target.value)
+                }
+                placeholder="Текст для карточки новости"
               />
             </label>
 
             <label className="news-admin__field">
               Текст новости
+
               <textarea
                 required
                 rows={9}
                 value={content}
-                onChange={(event) => setContent(event.target.value)}
+                onChange={(event) =>
+                  setContent(event.target.value)
+                }
                 placeholder="Расскажите подробности"
               />
             </label>
 
             <label className="news-admin__field">
               Фотографии
+
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -322,51 +616,91 @@ export function NewsManagementPage() {
                   event.target.value = '';
                 }}
               />
-              <small>До 10 фотографий, каждая до 5 МБ.</small>
+
+              <small>
+                {photos.length}/10 фотографий.
+                До 5 МБ каждая.
+              </small>
             </label>
 
-            {editing && keptImageUrls.length > 0 && (
-              <div className="news-admin__photo-list">
-                <strong>Сохранённые фотографии</strong>
-
-                {keptImageUrls.map((imageUrl) => (
-                  <div className="news-admin__photo-item" key={imageUrl}>
-                    <img src={`${API_URL}${imageUrl}`} alt="" />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setKeptImageUrls((current) =>
-                          current.filter((url) => url !== imageUrl),
-                        )
-                      }
-                    >
-                      Убрать
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {newImages.length > 0 && (
-              <div className="news-admin__photo-list">
-                <strong>Новые фотографии</strong>
-
-                {newImages.map((file, index) => (
+            {photos.length > 0 && (
+              <div className="news-admin__photos">
+                {photos.map((photo, index) => (
                   <div
-                    className="news-admin__new-photo"
-                    key={`${file.name}-${file.lastModified}-${index}`}
+                    key={photo.id}
+                    className="news-admin__photo"
                   >
-                    <span>{file.name}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNewImages((current) =>
-                          current.filter((_, fileIndex) => fileIndex !== index),
-                        )
-                      }
-                    >
-                      Убрать
-                    </button>
+                    <div className="news-admin__photo-heading">
+                      <img
+                        src={imageSource(photo.url)}
+                        alt={`Фото ${index + 1}`}
+                      />
+
+                      <div>
+                        <strong>
+                          Фото {index + 1}
+                        </strong>
+
+                        <span>
+                          {photo.crop
+                            ? 'Кадр настроен'
+                            : 'Автоматический кадр'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="news-admin__text-button"
+                        onClick={() =>
+                          setActiveCropId(
+                            activeCropId === photo.id
+                              ? null
+                              : photo.id,
+                          )
+                        }
+                      >
+                        {activeCropId === photo.id
+                          ? 'Свернуть'
+                          : 'Кадрировать'}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="news-admin__remove-photo"
+                        onClick={() =>
+                          removePhoto(photo.id)
+                        }
+                      >
+                        Удалить
+                      </button>
+                    </div>
+
+                    {activeCropId === photo.id && (
+                      <div className="news-admin__crop-editor">
+                        <p>
+                          Перемещайте рамку и
+                          меняйте масштаб кадра 16:9.
+                        </p>
+
+                        <NewsCropEditor
+                          url={photo.url}
+                          crop={photo.crop}
+                          onChange={(crop) =>
+                            changeCrop(photo.id, crop)
+                          }
+                        />
+
+                        <button
+                          type="button"
+                          className="news-admin__crop-confirm"
+                          onClick={() =>
+                            setActiveCropId(null)
+                          }
+                        >
+                          Готово
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -375,26 +709,40 @@ export function NewsManagementPage() {
             <div className="news-admin__publish-row">
               <label className="news-admin__field">
                 Публикация
+
                 <select
                   value={publishMode}
                   onChange={(event) =>
-                    setPublishMode(event.target.value as typeof publishMode)
+                    setPublishMode(
+                      event.target.value as NewsStatus,
+                    )
                   }
                 >
-                  <option value="DRAFT">Сохранить как черновик</option>
-                  <option value="PUBLISHED">Опубликовать сейчас</option>
-                  <option value="SCHEDULED">Запланировать</option>
+                  <option value="DRAFT">
+                    Сохранить как черновик
+                  </option>
+
+                  <option value="PUBLISHED">
+                    Опубликовать сейчас
+                  </option>
+
+                  <option value="SCHEDULED">
+                    Запланировать
+                  </option>
                 </select>
               </label>
 
               {publishMode === 'SCHEDULED' && (
                 <label className="news-admin__field">
                   Дата и время
+
                   <input
-                    required
                     type="datetime-local"
+                    required
                     value={publishAt}
-                    onChange={(event) => setPublishAt(event.target.value)}
+                    onChange={(event) =>
+                      setPublishAt(event.target.value)
+                    }
                   />
                 </label>
               )}
@@ -406,7 +754,11 @@ export function NewsManagementPage() {
               </p>
             )}
 
-            {success && <p className="news-admin__message">{success}</p>}
+            {success && (
+              <p className="news-admin__message">
+                {success}
+              </p>
+            )}
 
             <button
               type="submit"
@@ -422,272 +774,181 @@ export function NewsManagementPage() {
           </form>
         </section>
 
-        <div className="news-admin__right-column">
-          <section
-            className="news-admin__live-preview"
-            aria-label="Предпросмотр новости"
-          >
-            <div className="news-admin__section-title">
-              <div>
-                <h2>Предпросмотр</h2>
-                <p className="news-admin__showcase-count">
-                  Так карточка будет выглядеть на главной
-                </p>
-              </div>
+        {/* Публикации */}
+
+        <section className="news-admin__list-section">
+          <div className="news-admin__section-title">
+            <div>
+              <h2>Публикации</h2>
+
+              <p className="news-admin__showcase-count">
+                Витрина главной: {featuredCount}/3
+              </p>
             </div>
 
-            <div className="news-feed">
-              <NewsCardPreview
-                title={title.trim() || 'Заголовок новости'}
-                text={
-                  excerpt.trim() ||
-                  content.trim() ||
-                  'Текст новости появится здесь.'
-                }
-                images={previewImages}
-                publishedAt={
-                  publishMode === 'SCHEDULED' && publishAt
-                    ? new Date(publishAt).toISOString()
-                    : editing?.publishedAt ?? new Date().toISOString()
-                }
-              />
-            </div>
-          </section>
+            <button
+              type="button"
+              className="news-admin__text-button"
+              onClick={() => void reload()}
+            >
+              Обновить
+            </button>
+          </div>
 
-          <section className="news-admin__list-section">
-            <div className="news-admin__section-title">
-              <div>
-                <h2>Публикации</h2>
-                <p className="news-admin__showcase-count">
-                  Витрина главной: {featuredCount}/3
-                </p>
-              </div>
-
+          <div className="news-admin__tabs">
+            {tabs.map((tab) => (
               <button
+                key={tab.value}
                 type="button"
-                className="news-admin__refresh"
-                onClick={() => void reload()}
+                className={
+                  activeTab === tab.value
+                    ? 'is-active'
+                    : ''
+                }
+                onClick={() => setActiveTab(tab.value)}
               >
-                Обновить
+                {tab.label}
               </button>
+            ))}
+          </div>
+
+          <section className="news-admin__showcase">
+            <div className="news-admin__showcase-heading">
+              <h3>Витрина главной</h3>
+
+              <strong>{featuredCount}/3</strong>
             </div>
 
-            <div className="news-admin__tabs">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  className={activeTab === tab.value ? 'is-active' : ''}
-                  onClick={() => setActiveTab(tab.value)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <section className="news-admin__showcase">
-              <div className="news-admin__showcase-heading">
-                <div>
-                  <h3>Витрина главной</h3>
-                  <p>Выбери до трёх опубликованных новостей.</p>
-                </div>
-                <strong>{featuredCount}/3</strong>
-              </div>
-
-              {featuredNews.length === 0 ? (
-                <p className="news-admin__showcase-empty">
-                  Пока ничего не добавлено.
-                </p>
-              ) : (
-                <div className="news-admin__showcase-items">
-                  {featuredNews.map((item) => (
-                    <div className="news-admin__showcase-item" key={item.id}>
-                      {item.imageUrls[0] && (
-                        <img src={`${API_URL}${item.imageUrls[0]}`} alt="" />
-                      )}
-                      <span>{item.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => void toggleFeatured(item)}
-                      >
-                        Снять
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {isLoading ? (
-              <p className="news-admin__empty">Загружаю новости…</p>
-            ) : sortedNews.length === 0 ? (
+            {featuredCount === 0 ? (
               <p className="news-admin__empty">
-                В этом разделе пока нет новостей.
+                Новости ещё не выбраны.
               </p>
             ) : (
-              <div className="news-admin__items">
-                {sortedNews.map((item) => (
-                  <article className="news-admin__item" key={item.id}>
+              <div className="news-admin__showcase-items">
+                {featuredNews.map((item) => (
+                  <div
+                    className="news-admin__showcase-item"
+                    key={item.id}
+                  >
                     {item.imageUrls[0] && (
                       <img
-                        src={`${API_URL}${item.imageUrls[0]}`}
+                        src={imageSource(item.imageUrls[0])}
                         alt=""
-                        className="news-admin__item-image"
                       />
                     )}
 
-                    <div className="news-admin__item-body">
-                      <div className="news-admin__item-meta">
-                        <span
-                          className={`news-admin__status news-admin__status--${item.status.toLowerCase()}`}
-                        >
-                          {statusNames[item.status]}
-                        </span>
-                        <time>
-                          {item.status === 'SCHEDULED'
-                            ? displayDate(item.publishAt)
-                            : displayDate(item.publishedAt ?? item.updatedAt)}
-                        </time>
-                      </div>
+                    <span>{item.title}</span>
 
-                      <h3>{item.title}</h3>
-                      <p>{item.excerpt || item.content}</p>
-
-                      <div className="news-admin__item-actions">
-                        <button
-                          type="button"
-                          onClick={() => startEditing(item)}
-                        >
-                          Редактировать
-                        </button>
-
-                        {item.status === 'PUBLISHED' && (
-                          <button
-                            type="button"
-                            className={item.isFeatured ? 'is-featured' : ''}
-                            disabled={!item.isFeatured && featuredCount >= 3}
-                            onClick={() => void toggleFeatured(item)}
-                          >
-                            {item.isFeatured
-                              ? 'Снять с витрины'
-                              : 'На витрину'}
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="is-danger"
-                          onClick={() => void remove(item)}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </div>
-                  </article>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void toggleFeatured(item)
+                      }
+                    >
+                      Снять
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
           </section>
-        </div>
+
+          {isLoading ? (
+            <p className="news-admin__empty">
+              Загружаю новости…
+            </p>
+          ) : filteredNews.length === 0 ? (
+            <p className="news-admin__empty">
+              В этом разделе пока нет новостей.
+            </p>
+          ) : (
+            <div className="news-admin__items">
+              {filteredNews.map((item) => (
+                <article
+                  className={`news-admin__item${
+                    item.imageUrls.length === 0
+                      ? ' news-admin__item--no-image'
+                      : ''
+                  }`}
+                  key={item.id}
+                >
+                  {item.imageUrls[0] && (
+                    <img
+                      className="news-admin__item-image"
+                      src={imageSource(item.imageUrls[0])}
+                      alt=""
+                    />
+                  )}
+
+                  <div className="news-admin__item-body">
+                    <div className="news-admin__item-meta">
+                      <span
+                        className={`news-admin__status news-admin__status--${item.status.toLowerCase()}`}
+                      >
+                        {statusNames[item.status]}
+                      </span>
+
+                      <time>
+                        {item.status === 'SCHEDULED'
+                          ? displayDate(item.publishAt)
+                          : displayDate(
+                              item.publishedAt ??
+                                item.updatedAt,
+                            )}
+                      </time>
+                    </div>
+
+                    <h3>{item.title}</h3>
+
+                    <p>{item.excerpt || item.content}</p>
+
+                    <div className="news-admin__item-actions">
+                      <button
+                        type="button"
+                        onClick={() => startEditing(item)}
+                      >
+                        Редактировать
+                      </button>
+
+                      {item.status === 'PUBLISHED' && (
+                        <button
+                          type="button"
+                          className={
+                            item.isFeatured
+                              ? 'is-featured'
+                              : ''
+                          }
+                          disabled={
+                            !item.isFeatured &&
+                            featuredCount >= 3
+                          }
+                          onClick={() =>
+                            void toggleFeatured(item)
+                          }
+                        >
+                          {item.isFeatured
+                            ? 'Снять с витрины'
+                            : 'На витрину'}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        className="is-danger"
+                        onClick={() =>
+                          void removeNews(item)
+                        }
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
-  );
-}
-
-function NewsCardPreview({
-  title,
-  text,
-  images,
-  publishedAt,
-}: {
-  title: string;
-  text: string;
-  images: string[];
-  publishedAt: string;
-}) {
-  const [imageIndex, setImageIndex] = useState(0);
-  const imageKey = images.join('|');
-
-  useEffect(() => {
-    setImageIndex(0);
-  }, [imageKey]);
-
-  const showPrevious = () => {
-    setImageIndex((current) => (current - 1 + images.length) % images.length);
-  };
-
-  const showNext = () => {
-    setImageIndex((current) => (current + 1) % images.length);
-  };
-
-  return (
-    <article
-      className={`news-feed__card${
-        images.length > 0 ? '' : ' news-feed__card--no-image'
-      }`}
-    >
-      {images.length > 0 && (
-        <div className="news-feed__photo">
-          <img
-            className="news-feed__image"
-            src={images[imageIndex]}
-            alt={`Фото ${imageIndex + 1} к новости «${title}»`}
-          />
-
-          {images.length > 1 && (
-            <>
-              <button
-                type="button"
-                className="news-feed__photo-arrow news-feed__photo-arrow--left"
-                aria-label="Предыдущее фото в предпросмотре"
-                onClick={showPrevious}
-              >
-                ‹
-              </button>
-
-              <button
-                type="button"
-                className="news-feed__photo-arrow news-feed__photo-arrow--right"
-                aria-label="Следующее фото в предпросмотре"
-                onClick={showNext}
-              >
-                ›
-              </button>
-            </>
-          )}
-        </div>
-      )}
-
-      {images.length > 1 && (
-        <div
-          className="news-feed__photo-indicators"
-          aria-label="Выбор фотографии"
-        >
-          {images.map((_, index) => (
-            <button
-              key={`preview-photo-${index}`}
-              type="button"
-              className={`news-feed__photo-indicator${
-                index === imageIndex ? ' is-active' : ''
-              }`}
-              style={{ flexGrow: index === imageIndex ? 3 : 1 }}
-              aria-label={`Показать фото ${index + 1} из ${images.length}`}
-              aria-current={index === imageIndex ? 'true' : undefined}
-              onClick={() => setImageIndex(index)}
-            />
-          ))}
-        </div>
-      )}
-
-      <div className="news-feed__body">
-        <time>
-          {new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(
-            new Date(publishedAt),
-          )}
-        </time>
-        <h3>{title}</h3>
-        <p>{text}</p>
-      </div>
-    </article>
   );
 }

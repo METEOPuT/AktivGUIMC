@@ -1,36 +1,111 @@
-import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchPublishedNews } from './api';
-import type { NewsItem } from './types';
+import type { NewsItem, ImageCrop } from './types';
 import './NewsFeed.css';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const API_URL =
+  import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 interface NewsFeedProps {
   featuredOnly?: boolean;
 }
 
-function imageSource(imageUrl: string) {
-  if (
-    imageUrl.startsWith('http://') ||
-    imageUrl.startsWith('https://') ||
-    imageUrl.startsWith('blob:') ||
-    imageUrl.startsWith('data:')
-  ) {
-    return imageUrl;
+export type NewsCardData = Pick<
+  NewsItem,
+  | 'id'
+  | 'title'
+  | 'excerpt'
+  | 'content'
+  | 'imageUrls'
+  | 'imageCrops'
+  | 'publishedAt'
+>;
+
+export function imageSource(url: string) {
+  if (/^(https?:|blob:|data:)/i.test(url)) {
+    return url;
   }
 
-  return `${API_URL}${imageUrl}`;
+  return `${API_URL}${url}`;
 }
 
-export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
+export function NewsMediaIcon({
+  direction,
+}: {
+  direction: 'left' | 'right' | 'close';
+}) {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {direction === 'left' && (
+        <path d="M15 5L8 12L15 19" />
+      )}
+
+      {direction === 'right' && (
+        <path d="M9 5L16 12L9 19" />
+      )}
+
+      {direction === 'close' && (
+        <path d="M6 6L18 18M18 6L6 18" />
+      )}
+    </svg>
+  );
+}
+
+export function CroppedNewsImage({
+  url,
+  crop,
+  alt,
+}: {
+  url: string;
+  crop?: ImageCrop | null;
+  alt: string;
+}) {
+  return (
+    <img
+      className="news-feed__image"
+      src={imageSource(url)}
+      alt={alt}
+      draggable={false}
+      style={
+        crop
+          ? {
+              width: `${100 / crop.width}%`,
+              height: `${100 / crop.height}%`,
+              left: `${(-crop.x / crop.width) * 100}%`,
+              top: `${(-crop.y / crop.height) * 100}%`,
+              objectFit: 'fill',
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+export function NewsFeed({
+  featuredOnly = false,
+}: NewsFeedProps) {
   const navigate = useNavigate();
+
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
+
+    setLoading(true);
+    setError(false);
 
     fetchPublishedNews(featuredOnly)
       .then((result) => {
@@ -48,21 +123,19 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
     };
   }, [featuredOnly]);
 
-  const openNews = (item: NewsItem) => {
-    navigate(`/news/${item.id}`, { state: { news: item } });
-  };
-
   return (
     <div className="news-feed">
-      <header className="news-feed__header">
+      <div className="news-feed__header">
         <h2>{featuredOnly ? 'Новости' : 'Все новости'}</h2>
-      </header>
+      </div>
 
       {loading ? (
-        <p className="news-feed__empty">Загружаем публикации…</p>
+        <p className="news-feed__empty">
+          Загружаем публикации…
+        </p>
       ) : error ? (
         <p className="news-feed__empty">
-          Не удалось загрузить новости. Попробуйте обновить страницу.
+          Не удалось загрузить новости.
         </p>
       ) : items.length === 0 ? (
         <p className="news-feed__empty">
@@ -74,7 +147,14 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
             <NewsCard
               key={item.id}
               item={item}
-              onOpen={() => openNews(item)}
+              onOpen={() => {
+                navigate(`/news/${item.id}`, {
+                  state: {
+                    fromNewsFeed: true,
+                    from: featuredOnly ? '/' : '/news',
+                  },
+                });
+              }}
             />
           ))}
         </div>
@@ -83,76 +163,65 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
   );
 }
 
-function NewsCard({
+export function NewsCard({
   item,
   onOpen,
 }: {
-  item: NewsItem;
+  item: NewsCardData;
   onOpen: () => void;
 }) {
   const [imageIndex, setImageIndex] = useState(0);
+
   const imageCount = item.imageUrls.length;
+  const currentIndex = Math.min(
+    imageIndex,
+    Math.max(0, imageCount - 1),
+  );
 
-  useEffect(() => {
-    setImageIndex(0);
-  }, [item.id, imageCount]);
-
-  const openWithKeyboard = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget) return;
-
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onOpen();
-    }
+  const showPrevious = () => {
+    setImageIndex(
+      (currentIndex - 1 + imageCount) % imageCount,
+    );
   };
 
-  const showPrevious = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    setImageIndex((current) => (current - 1 + imageCount) % imageCount);
-  };
-
-  const showNext = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    setImageIndex((current) => (current + 1) % imageCount);
+  const showNext = () => {
+    setImageIndex((currentIndex + 1) % imageCount);
   };
 
   return (
     <article
       className={`news-feed__card${
-        imageCount > 0 ? '' : ' news-feed__card--no-image'
+        imageCount === 0
+          ? ' news-feed__card--no-image'
+          : ''
       }`}
-      role="link"
-      tabIndex={0}
-      aria-label={`Открыть новость «${item.title}»`}
-      onClick={onOpen}
-      onKeyDown={openWithKeyboard}
     >
       {imageCount > 0 && (
         <div className="news-feed__photo">
-          <img
-            className="news-feed__image"
-            src={imageSource(item.imageUrls[imageIndex])}
-            alt={`Фото ${imageIndex + 1} к новости «${item.title}»`}
+          <CroppedNewsImage
+            url={item.imageUrls[currentIndex]}
+            crop={item.imageCrops?.[currentIndex]}
+            alt={`Фото ${currentIndex + 1} к новости «${item.title}»`}
           />
 
           {imageCount > 1 && (
             <>
               <button
                 type="button"
-                className="news-feed__photo-arrow news-feed__photo-arrow--left"
+                className="news-media-button news-feed__photo-arrow news-feed__photo-arrow--left"
                 aria-label="Предыдущее фото"
                 onClick={showPrevious}
               >
-                ‹
+                <NewsMediaIcon direction="left" />
               </button>
 
               <button
                 type="button"
-                className="news-feed__photo-arrow news-feed__photo-arrow--right"
+                className="news-media-button news-feed__photo-arrow news-feed__photo-arrow--right"
                 aria-label="Следующее фото"
                 onClick={showNext}
               >
-                ›
+                <NewsMediaIcon direction="right" />
               </button>
             </>
           )}
@@ -166,35 +235,43 @@ function NewsCard({
         >
           {item.imageUrls.map((_, index) => (
             <button
-              key={`${item.id}-photo-${index}`}
               type="button"
+              key={`${item.id}-${index}`}
               className={`news-feed__photo-indicator${
-                index === imageIndex ? ' is-active' : ''
+                index === currentIndex ? ' is-active' : ''
               }`}
-              style={{ flexGrow: index === imageIndex ? 3 : 1 }}
-              aria-label={`Показать фото ${index + 1} из ${imageCount}`}
-              aria-current={index === imageIndex ? 'true' : undefined}
-              onClick={(event) => {
-                event.stopPropagation();
-                setImageIndex(index);
+              style={{
+                flexGrow: index === currentIndex ? 3 : 1,
               }}
+              aria-label={`Фото ${index + 1} из ${imageCount}`}
+              aria-current={
+                index === currentIndex ? 'true' : undefined
+              }
+              onClick={() => setImageIndex(index)}
             />
           ))}
         </div>
       )}
 
       <div className="news-feed__body">
-        <time>
-          {item.publishedAt
-            ? new Intl.DateTimeFormat('ru-RU', {
-                dateStyle: 'long',
-              }).format(new Date(item.publishedAt))
-            : ''}
-        </time>
+        {item.publishedAt && (
+          <time dateTime={item.publishedAt}>
+            {new Intl.DateTimeFormat('ru-RU', {
+              dateStyle: 'long',
+            }).format(new Date(item.publishedAt))}
+          </time>
+        )}
 
         <h3>{item.title}</h3>
         <p>{item.excerpt || item.content}</p>
       </div>
+
+      <button
+        type="button"
+        className="news-feed__open"
+        aria-label={`Открыть новость «${item.title}»`}
+        onClick={onOpen}
+      />
     </article>
   );
 }

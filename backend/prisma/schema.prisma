@@ -139,6 +139,7 @@ model News {
   excerpt       String?
   content       String
   imageUrls     String[]   @default([])
+  imageCrops    Json       @default("[]")
   status        NewsStatus @default(DRAFT)
   publishAt     DateTime?
   publishedAt   DateTime?
