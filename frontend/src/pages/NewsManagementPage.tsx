@@ -8,9 +8,10 @@ import {
   setNewsFeatured,
 } from '../features/news/api';
 import type { NewsItem, NewsStatus } from '../features/news/types';
+import '../features/news/NewsFeed.css';
 import './NewsManagementPage.css';
 
-const API_URL = 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 const statusNames: Record<NewsStatus, string> = {
   DRAFT: 'Черновик',
@@ -51,6 +52,7 @@ export function NewsManagementPage() {
   const [editing, setEditing] = useState<NewsItem | null>(null);
   const [keptImageUrls, setKeptImageUrls] = useState<string[]>([]);
   const [newImages, setNewImages] = useState<File[]>([]);
+  const [newImagePreviewUrls, setNewImagePreviewUrls] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
@@ -93,6 +95,23 @@ export function NewsManagementPage() {
   const sortedNews = useMemo(
     () => news.filter((item) => activeTab === 'ALL' || item.status === activeTab),
     [news, activeTab],
+  );
+
+  useEffect(() => {
+    const urls = newImages.map((file) => URL.createObjectURL(file));
+    setNewImagePreviewUrls(urls);
+
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [newImages]);
+
+  const previewImages = useMemo(
+    () => [
+      ...keptImageUrls.map((url) => `${API_URL}${url}`),
+      ...newImagePreviewUrls,
+    ],
+    [keptImageUrls, newImagePreviewUrls],
   );
 
   const clearForm = () => {
@@ -321,7 +340,6 @@ export function NewsManagementPage() {
                 {keptImageUrls.map((imageUrl) => (
                   <div className="news-admin__photo-item" key={imageUrl}>
                     <img src={`${API_URL}${imageUrl}`} alt="" />
-
                     <button
                       type="button"
                       onClick={() =>
@@ -347,14 +365,11 @@ export function NewsManagementPage() {
                     key={`${file.name}-${file.lastModified}-${index}`}
                   >
                     <span>{file.name}</span>
-
                     <button
                       type="button"
                       onClick={() =>
                         setNewImages((current) =>
-                          current.filter(
-                            (_, fileIndex) => fileIndex !== index,
-                          ),
+                          current.filter((_, fileIndex) => fileIndex !== index),
                         )
                       }
                     >
@@ -364,6 +379,31 @@ export function NewsManagementPage() {
                 ))}
               </div>
             )}
+
+            <section
+              className="news-admin__live-preview"
+              aria-label="Предпросмотр новости"
+            >
+              <div className="news-admin__live-preview-heading">
+                <h3>Предпросмотр на главной</h3>
+                <span>Так будет выглядеть карточка</span>
+              </div>
+
+              <NewsCardPreview
+                title={title.trim() || 'Заголовок новости'}
+                text={
+                  excerpt.trim() ||
+                  content.trim() ||
+                  'Текст новости появится здесь.'
+                }
+                images={previewImages}
+                publishedAt={
+                  publishMode === 'SCHEDULED' && publishAt
+                    ? new Date(publishAt).toISOString()
+                    : editing?.publishedAt ?? new Date().toISOString()
+                }
+              />
+            </section>
 
             <div className="news-admin__publish-row">
               <label className="news-admin__field">
@@ -452,7 +492,6 @@ export function NewsManagementPage() {
                 <h3>Витрина главной</h3>
                 <p>Выбери до трёх опубликованных новостей.</p>
               </div>
-
               <strong>{featuredCount}/3</strong>
             </div>
 
@@ -467,9 +506,7 @@ export function NewsManagementPage() {
                     {item.imageUrls[0] && (
                       <img src={`${API_URL}${item.imageUrls[0]}`} alt="" />
                     )}
-
                     <span>{item.title}</span>
-
                     <button
                       type="button"
                       onClick={() => void toggleFeatured(item)}
@@ -507,7 +544,6 @@ export function NewsManagementPage() {
                       >
                         {statusNames[item.status]}
                       </span>
-
                       <time>
                         {item.status === 'SCHEDULED'
                           ? displayDate(item.publishAt)
@@ -555,5 +591,103 @@ export function NewsManagementPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+function NewsCardPreview({
+  title,
+  text,
+  images,
+  publishedAt,
+}: {
+  title: string;
+  text: string;
+  images: string[];
+  publishedAt: string;
+}) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const imageKey = images.join('|');
+
+  useEffect(() => {
+    setImageIndex(0);
+  }, [imageKey]);
+
+  const showPrevious = () => {
+    setImageIndex((current) => (current - 1 + images.length) % images.length);
+  };
+
+  const showNext = () => {
+    setImageIndex((current) => (current + 1) % images.length);
+  };
+
+  return (
+    <article
+      className={`news-feed__card${
+        images.length > 0 ? '' : ' news-feed__card--no-image'
+      }`}
+    >
+      {images.length > 0 && (
+        <div className="news-feed__photo">
+          <img
+            className="news-feed__image"
+            src={images[imageIndex]}
+            alt={`Фото ${imageIndex + 1} к новости «${title}»`}
+          />
+
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="news-feed__photo-arrow news-feed__photo-arrow--left"
+                aria-label="Предыдущее фото в предпросмотре"
+                onClick={showPrevious}
+              >
+                ‹
+              </button>
+
+              <button
+                type="button"
+                className="news-feed__photo-arrow news-feed__photo-arrow--right"
+                aria-label="Следующее фото в предпросмотре"
+                onClick={showNext}
+              >
+                ›
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {images.length > 1 && (
+        <div
+          className="news-feed__photo-indicators"
+          aria-label="Выбор фотографии"
+        >
+          {images.map((_, index) => (
+            <button
+              key={`preview-photo-${index}`}
+              type="button"
+              className={`news-feed__photo-indicator${
+                index === imageIndex ? ' is-active' : ''
+              }`}
+              style={{ flexGrow: index === imageIndex ? 3 : 1 }}
+              aria-label={`Показать фото ${index + 1} из ${images.length}`}
+              aria-current={index === imageIndex ? 'true' : undefined}
+              onClick={() => setImageIndex(index)}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="news-feed__body">
+        <time>
+          {new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(
+            new Date(publishedAt),
+          )}
+        </time>
+        <h3>{title}</h3>
+        <p>{text}</p>
+      </div>
+    </article>
   );
 }

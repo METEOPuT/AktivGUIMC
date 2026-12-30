@@ -155,7 +155,7 @@
 
 .event-builder__task-index {
   align-self: center;
-  color: #678471;
+  color: var(--green-400);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 800;

@@ -20,17 +20,17 @@
   --color-primary-hover: var(--blue-800);
 
   /* Фоны */
-  --color-background: #FFFFFF;
-  --color-surface: #FFFFFF;
+  --color-background: var(--white);
+  --color-surface: var(--white);
   --color-surface-secondary: var(--gray-50);
 
   /* Текст */
   --color-text: var(--gray-900);
   --color-text-secondary: var(--gray-400);
-  --color-text-inverse: #FFFFFF;
+  --color-text-inverse: var(--white);
 
   /* Границы */
-  --color-border: #E7E7E7;
+  --color-border: var(--gray-50);
 
   /* Состояния */
   --color-success: var(--green-900);

@@ -3,7 +3,7 @@ import { fetchPublishedNews } from './api';
 import type { NewsItem } from './types';
 import './NewsFeed.css';
 
-const API_URL = 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 interface NewsFeedProps {
   featuredOnly?: boolean;
@@ -114,12 +114,29 @@ function NewsCard({ item }: { item: NewsItem }) {
               >
                 ›
               </button>
-
-              <span className="news-feed__photo-count">
-                {imageIndex + 1} / {imageCount}
-              </span>
             </>
           )}
+        </div>
+      )}
+
+      {imageCount > 1 && (
+        <div
+          className="news-feed__photo-indicators"
+          aria-label="Выбор фотографии"
+        >
+          {item.imageUrls.map((_, index) => (
+            <button
+              key={`${item.id}-photo-${index}`}
+              type="button"
+              className={`news-feed__photo-indicator${
+                index === imageIndex ? ' is-active' : ''
+              }`}
+              style={{ flexGrow: index === imageIndex ? 3 : 1 }}
+              aria-label={`Показать фото ${index + 1} из ${imageCount}`}
+              aria-current={index === imageIndex ? 'true' : undefined}
+              onClick={() => setImageIndex(index)}
+            />
+          ))}
         </div>
       )}
 
