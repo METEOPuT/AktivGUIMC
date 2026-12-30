@@ -25,7 +25,14 @@
   grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
   grid-template-rows: auto auto;
   overflow: visible;
+  border-radius: 0 40px 40px 0;
   text-align: left;
+  cursor: pointer;
+}
+
+.news-feed__card:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 .news-feed__photo {
@@ -51,6 +58,7 @@
 .news-feed .news-feed__photo-arrow {
   position: absolute;
   top: 50%;
+  z-index: 2;
   display: grid;
   width: 42px;
   height: 42px;
@@ -59,7 +67,7 @@
   border: 0;
   border-radius: 50%;
   background: rgb(0 0 0 / 52%);
-  color: white;
+  color: var(--white);
   font-size: 32px;
   line-height: 1;
   cursor: pointer;
@@ -122,7 +130,12 @@
   align-items: flex-start;
   overflow: hidden;
   padding: clamp(18px, 2vw, 35px);
-  background: radial-gradient(ellipse at bottom left, var(--blue-50), var(--panel-tint));
+  border-radius: 0 40px 40px 0;
+  background: radial-gradient(
+    ellipse at bottom left,
+    var(--blue-50),
+    var(--panel-tint)
+  );
 }
 
 .news-feed__body time {
@@ -156,12 +169,18 @@
   min-height: 260px;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
-  background: radial-gradient(ellipse at bottom left, var(--blue-50), var(--panel-tint));
+  border-radius: 0 40px 40px 0;
+  background: radial-gradient(
+    ellipse at bottom left,
+    var(--blue-50),
+    var(--panel-tint)
+  );
 }
 
 .news-feed__card--no-image .news-feed__body {
   grid-column: 1;
   grid-row: 1;
+  border-radius: 0 40px 40px 0;
   background: transparent;
 }
 
@@ -189,6 +208,7 @@
   .news-feed__photo {
     grid-column: 1;
     grid-row: 1;
+    border-radius: 0 40px 0 0;
   }
 
   .news-feed .news-feed__photo-indicators {
@@ -199,9 +219,10 @@
   .news-feed__body {
     grid-column: 1;
     grid-row: 3;
-    aspect-ratio: auto;
     min-height: 180px;
+    aspect-ratio: auto;
     padding: 18px;
+    border-radius: 0 0 40px 0;
   }
 
   .news-feed__card--no-image {
@@ -211,5 +232,6 @@
 
   .news-feed__card--no-image .news-feed__body {
     grid-row: 1;
+    border-radius: 0 40px 40px 0;
   }
 }

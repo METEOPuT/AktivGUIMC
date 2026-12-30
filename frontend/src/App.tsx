@@ -1,5 +1,5 @@
-﻿import { useAuth } from './context/AuthContext';
-import { Route, Routes } from 'react-router-dom';
+﻿import { Route, Routes } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
 import { Layout } from './components/Layout';
 import { GuestMainPage } from './pages/GuestMainPage';
 import { ActivistMainPage } from './pages/ActivistMainPage';
@@ -13,14 +13,20 @@ import { CreateEventPage } from './pages/CreateEventPage';
 import { EventWorkspacePage } from './pages/EventWorkspacePage';
 import { NewsManagementPage } from './pages/NewsManagementPage';
 import { NewsPage } from './pages/NewsPage';
+import { NewsDetailPage } from './pages/NewsDetailPage';
 
 function App() {
   const { isAuthenticated } = useAuth();
+
   return (
     <Routes>
-      {/* Оборачиваем все страницы в Layout */}
       <Route element={<Layout />}>
-        <Route path="/" element={isAuthenticated ? <ActivistMainPage /> : <GuestMainPage />} />
+        <Route
+          path="/"
+          element={
+            isAuthenticated ? <ActivistMainPage /> : <GuestMainPage />
+          }
+        />
         <Route path="/apply" element={<ApplyPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="/activists" element={<ActivistsPage />} />
@@ -28,9 +34,13 @@ function App() {
         <Route path="/birthdays" element={<BirthdaysPage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/create" element={<CreateEventPage />} />
-        <Route path="/events/:eventId/workspace" element={<EventWorkspacePage />} />
+        <Route
+          path="/events/:eventId/workspace"
+          element={<EventWorkspacePage />}
+        />
         <Route path="/news/manage" element={<NewsManagementPage />} />
         <Route path="/news" element={<NewsPage />} />
+        <Route path="/news/:newsId" element={<NewsDetailPage />} />
       </Route>
     </Routes>
   );

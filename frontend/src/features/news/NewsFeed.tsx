@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { fetchPublishedNews } from './api';
 import type { NewsItem } from './types';
 import './NewsFeed.css';
@@ -9,7 +10,21 @@ interface NewsFeedProps {
   featuredOnly?: boolean;
 }
 
+function imageSource(imageUrl: string) {
+  if (
+    imageUrl.startsWith('http://') ||
+    imageUrl.startsWith('https://') ||
+    imageUrl.startsWith('blob:') ||
+    imageUrl.startsWith('data:')
+  ) {
+    return imageUrl;
+  }
+
+  return `${API_URL}${imageUrl}`;
+}
+
 export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
+  const navigate = useNavigate();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,6 +48,10 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
     };
   }, [featuredOnly]);
 
+  const openNews = (item: NewsItem) => {
+    navigate(`/news/${item.id}`, { state: { news: item } });
+  };
+
   return (
     <div className="news-feed">
       <header className="news-feed__header">
@@ -52,16 +71,11 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
       ) : (
         <div className="news-feed__grid">
           {items.map((item) => (
-            <article
-              className={`news-feed__card${
-                item.imageUrls.length > 0
-                  ? ''
-                  : ' news-feed__card--no-image'
-              }`}
+            <NewsCard
               key={item.id}
-            >
-              <NewsCard item={item} />
-            </article>
+              item={item}
+              onOpen={() => openNews(item)}
+            />
           ))}
         </div>
       )}
@@ -69,7 +83,13 @@ export function NewsFeed({ featuredOnly = false }: NewsFeedProps) {
   );
 }
 
-function NewsCard({ item }: { item: NewsItem }) {
+function NewsCard({
+  item,
+  onOpen,
+}: {
+  item: NewsItem;
+  onOpen: () => void;
+}) {
   const [imageIndex, setImageIndex] = useState(0);
   const imageCount = item.imageUrls.length;
 
@@ -77,21 +97,41 @@ function NewsCard({ item }: { item: NewsItem }) {
     setImageIndex(0);
   }, [item.id, imageCount]);
 
-  const showPrevious = () => {
+  const openWithKeyboard = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onOpen();
+    }
+  };
+
+  const showPrevious = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
     setImageIndex((current) => (current - 1 + imageCount) % imageCount);
   };
 
-  const showNext = () => {
+  const showNext = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
     setImageIndex((current) => (current + 1) % imageCount);
   };
 
   return (
-    <>
+    <article
+      className={`news-feed__card${
+        imageCount > 0 ? '' : ' news-feed__card--no-image'
+      }`}
+      role="link"
+      tabIndex={0}
+      aria-label={`Открыть новость «${item.title}»`}
+      onClick={onOpen}
+      onKeyDown={openWithKeyboard}
+    >
       {imageCount > 0 && (
         <div className="news-feed__photo">
           <img
             className="news-feed__image"
-            src={`${API_URL}${item.imageUrls[imageIndex]}`}
+            src={imageSource(item.imageUrls[imageIndex])}
             alt={`Фото ${imageIndex + 1} к новости «${item.title}»`}
           />
 
@@ -134,7 +174,10 @@ function NewsCard({ item }: { item: NewsItem }) {
               style={{ flexGrow: index === imageIndex ? 3 : 1 }}
               aria-label={`Показать фото ${index + 1} из ${imageCount}`}
               aria-current={index === imageIndex ? 'true' : undefined}
-              onClick={() => setImageIndex(index)}
+              onClick={(event) => {
+                event.stopPropagation();
+                setImageIndex(index);
+              }}
             />
           ))}
         </div>
@@ -152,6 +195,6 @@ function NewsCard({ item }: { item: NewsItem }) {
         <h3>{item.title}</h3>
         <p>{item.excerpt || item.content}</p>
       </div>
-    </>
+    </article>
   );
 }

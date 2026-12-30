@@ -259,14 +259,6 @@ export function NewsManagementPage() {
           <h1>Новости и публикации</h1>
           <p>Создавайте новости, планируйте публикации и управляйте лентой.</p>
         </div>
-
-        <button
-          type="button"
-          className="news-admin__new"
-          onClick={clearForm}
-        >
-          ＋ Новая новость
-        </button>
       </header>
 
       <div className="news-admin__layout">
