@@ -1,99 +1,144 @@
 .event-card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border-radius: 40px;
+  background: linear-gradient(120deg, var(--blue-800), color-mix(in srgb, var(--blue-800) 70%, var(--blue-100)));
+  color: var(--white);
+}
+
+.event-card__summary {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
+  align-items: flex-start;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 34px;
+  background: var(--white);
+  color: var(--blue-800);
+  overflow-wrap: anywhere;
 }
 
-.event-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
-
-.event-card__cover {
-  height: 160px;
-  width: 100%;
-  background: var(--color-background);
-}
-
-.event-card__cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.event-card__cover--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  background: linear-gradient(135deg, var(--blue-100), var(--blue-50));
-  color: var(--blue-900);
-  font-size: 20px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.event-card__content {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-}
-
-.event-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.event-card__status {
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.event-card__points {
-  font-weight: 700;
-  color: var(--color-primary);
-  font-size: 14px;
-}
-
-.event-card__title {
+.event-card__summary h3 {
   margin: 0;
-  font-size: 18px;
-  color: var(--color-text);
-  line-height: 1.4;
-}
-
-.event-card__date,
-.event-card__location {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.event-card__footer {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--color-text-secondary);
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.15;
 }
 
 .event-card__type {
-  background: var(--color-background);
-  padding: 2px 8px;
-  border-radius: 6px;
+  margin: 10px 0 16px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.event-card__description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.event-card__details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(20px, 4vw, 48px);
+  overflow-wrap: anywhere;
+}
+
+.event-card__details h4 {
+  margin: 0 0 24px;
+  font-size: clamp(23px, 3vw, 34px);
+  line-height: 1.2;
+}
+
+.event-card__details dl {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+}
+
+.event-card__details dt {
+  color: var(--blue-50);
+  font-size: 14px;
+}
+
+.event-card__details dd {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 1.7vw, 21px);
+  font-weight: 600;
+}
+
+.event-card__internal {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  padding-top: 24px;
+  margin-top: auto;
+  font-size: 14px;
+}
+
+.event-card__internal strong {
+  font-size: 21px;
+}
+
+.event-card__internal small {
+  color: var(--gray-500);
+}
+
+.event-card__status {
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--blue-50);
+  font-weight: 700;
+}
+
+.event-card__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  margin-top: 24px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--blue-800);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.event-card__open:hover {
+  background: var(--blue-50);
+}
+
+.event-card__open:focus-visible {
+  outline: 3px solid var(--blue-100);
+  outline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+  .event-card {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 24px;
+  }
+  .event-card__summary {
+    border-radius: 18px;
+  }
+  .event-card__details {
+    padding: 18px;
+  }
+}
+
+
+.event-card--public .event-card__description {
+  margin-top: 16px;
+}
+.event-card--public .event-card__details {
+  justify-content: center;
 }

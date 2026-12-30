@@ -41,7 +41,7 @@ export function ActivistWork({ events }: { events: DashboardEvent[] }) {
               <strong>{event.type.name}</strong>
               <span>{event.title}</span>
               <strong>{event.status === 'IN_PROGRESS' ? 'В процессе' : 'Подготовка'}</strong>
-              <span>+{event.points} баллов<br />{new Date(event.startsAt).toLocaleDateString('ru-RU')}</span>
+              <span>{event.points > 0 ? "+" : ""}{event.points} баллов<br />{new Date(event.startsAt).toLocaleDateString('ru-RU')}</span>
             </Link>
           ))}
           {!events.length && <p>Нет ближайших мероприятий</p>}

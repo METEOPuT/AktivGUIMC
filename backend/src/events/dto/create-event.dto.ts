@@ -9,6 +9,8 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Max,
+  Matches,
   Min,
   MinLength,
   ValidateNested,
@@ -64,23 +66,22 @@ export class CreateEventDto {
   @MaxLength(180)
   title!: string;
 
-  @IsOptional()
   @IsString()
+  @MinLength(1)
   @MaxLength(5000)
-  description?: string;
+  description!: string;
 
-  @IsOptional()
   @IsString()
+  @MinLength(1)
   @MaxLength(250)
-  location?: string;
+  location!: string;
 
-  @IsInt()
-  points!: number;
-
-  @IsDateString()
+  @IsDateString({ strict: true })
+  @Matches(/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/)
   startsAt!: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
+  @Matches(/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/)
   endsAt!: string;
 
   @IsUUID()
@@ -99,4 +100,40 @@ export class CreateEventDto {
   @ValidateNested({ each: true })
   @Type(() => CreateEventParticipantDto)
   participants?: CreateEventParticipantDto[];
+}
+export class SaveEventTypeRatingDto {
+  @IsInt()
+  @Min(-100000)
+  @Max(100000)
+  defaultPoints!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  orgPercent!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  activeOrgPercent!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  authorPercent!: number;
+}
+
+export class UpdateEventPointsDto {
+  @IsInt()
+  @Min(-100000)
+  @Max(100000)
+  points!: number;
+}
+
+
+export class SaveEventTypeDto extends SaveEventTypeRatingDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  name!: string;
 }

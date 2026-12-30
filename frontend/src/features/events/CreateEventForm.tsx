@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchActivists } from '../activists/api';
 import type { Activist } from '../activists/types';
 import { dateAndOptionalTimeToIso } from './date-utils';
-import { createEvent, fetchEventTypes } from './api';
+import { createEvent, fetchEventAccess, fetchEventTypes } from './api';
 import type {
   EventContribution,
   EventDraftParticipant,
@@ -24,9 +24,9 @@ interface ParticipantDraft extends EventDraftParticipant {
 }
 
 const contributionLabels: Record<EventContribution, string> = {
-  PARTICIPANT: 'Организатор',
+  PARTICIPANT: 'Орг',
   AUTHOR: 'Автор',
-  DISTINGUISHED: 'Активный организатор',
+  DISTINGUISHED: 'Активный орг',
 };
 
 function activistName(activist: Activist) {
@@ -36,6 +36,9 @@ function activistName(activist: Activist) {
 
 export function CreateEventForm() {
   const navigate = useNavigate();
+  const [typeId, setTypeId] = useState('');
+  const [creatorId, setCreatorId] = useState<string | null>(null);
+  const [canManage, setCanManage] = useState(false);
   const [types, setTypes] = useState<EventType[]>([]);
   const [activists, setActivists] = useState<Activist[]>([]);
   const [tasks, setTasks] = useState<TaskDraft[]>([]);
@@ -49,8 +52,10 @@ export function CreateEventForm() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([fetchEventTypes(), fetchActivists()])
-      .then(([eventTypes, eventActivists]) => {
+    Promise.all([fetchEventTypes(), fetchActivists(), fetchEventAccess()])
+      .then(([eventTypes, eventActivists, access]) => {
+        setCreatorId(access.activistId);
+        setCanManage(access.canManage);
         setTypes(eventTypes);
         setActivists(eventActivists);
       })
@@ -62,11 +67,11 @@ export function CreateEventForm() {
     () =>
       activists.filter(
         (activist) =>
-          !participants.some(
+          activist.id !== creatorId && !participants.some(
             (participant) => participant.activistId === activist.id,
           ),
       ),
-    [activists, participants],
+    [activists, participants, creatorId],
   );
 
   function addTask() {
@@ -129,22 +134,18 @@ export function CreateEventForm() {
     const validTasks = tasks.filter((task) => task.title.trim());
 
     try {
+      const startsAt = new Date(String(formData.get('startsAt') ?? ''));
+      const endsAt = new Date(String(formData.get('endsAt') ?? ''));
+      if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
+        throw new Error('Укажите корректные даты: окончание должно быть позже начала');
+      }
       const eventRecord = await createEvent({
         title: String(formData.get('title') ?? '').trim(),
         typeId: String(formData.get('typeId') ?? ''),
-        points: Number(formData.get('points')),
         location: String(formData.get('location') ?? '').trim(),
         description: String(formData.get('description') ?? '').trim(),
-        startsAt: dateAndOptionalTimeToIso(
-          String(formData.get('startsAt') ?? ''),
-          String(formData.get('startsTime') ?? ''),
-          '00:00',
-        ),
-        endsAt: dateAndOptionalTimeToIso(
-          String(formData.get('endsAt') ?? ''),
-          String(formData.get('endsTime') ?? ''),
-          '23:59',
-        ),
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
         tasks: validTasks.map(
           (task, index): EventDraftTask => ({
             title: task.title.trim(),
@@ -211,7 +212,7 @@ export function CreateEventForm() {
 
           <label className="event-builder__field">
             Тип мероприятия <span>*</span>
-            <select name="typeId" required defaultValue="">
+            <select name="typeId" required value={typeId} onChange={(e) => setTypeId(e.target.value)}>
               <option value="" disabled>Выберите тип</option>
               {types.map((type) => (
                 <option key={type.id} value={type.id}>
@@ -223,42 +224,34 @@ export function CreateEventForm() {
 
           <label className="event-builder__field">
             Баллы
-            <input name="points" type="number" defaultValue={100} />
+            <input value={types.find(type => type.id === typeId)?.defaultPoints ?? ''} readOnly placeholder="Выберите тип" />
           </label>
 
-          <label className="event-builder__field">
-            Место проведения
+          <label className="event-builder__field event-builder__field--wide">
+            Место проведения <span>*</span>
             <input
               name="location"
+              required
               maxLength={250}
               placeholder="Корпус, аудитория, адрес…"
             />
           </label>
 
           <label className="event-builder__field">
-            Дата начала <span>*</span>
-            <input name="startsAt" type="date" required />
+            Дата и время начала <span>*</span>
+            <input name="startsAt" type="datetime-local" required />
           </label>
 
           <label className="event-builder__field">
-            Время начала
-            <input name="startsTime" type="time" />
-          </label>
-
-          <label className="event-builder__field">
-            Дата окончания <span>*</span>
-            <input name="endsAt" type="date" required />
-          </label>
-
-          <label className="event-builder__field">
-            Время окончания
-            <input name="endsTime" type="time" />
+            Дата и время окончания <span>*</span>
+            <input name="endsAt" type="datetime-local" required />
           </label>
 
           <label className="event-builder__field event-builder__field--wide">
-            Описание
+            Описание <span>*</span>
             <textarea
               name="description"
+              required
               rows={3}
               maxLength={5000}
               placeholder="Что будет происходить?"
@@ -369,6 +362,10 @@ export function CreateEventForm() {
           </div>
         </div>
 
+        <div className="event-builder__creator">
+          {creatorId ? 'Вы автоматически добавляетесь как автор мероприятия.' : 'Для создания мероприятия необходима запись активиста.'}
+        </div>
+
         <div className="event-builder__participant-add">
           <label className="event-builder__field">
             Активист
@@ -397,7 +394,7 @@ export function CreateEventForm() {
                 )
               }
             >
-              {Object.entries(contributionLabels).map(([value, label]) => (
+              {Object.entries(contributionLabels).filter(([value]) => canManage || value !== 'AUTHOR').map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
@@ -452,7 +449,7 @@ export function CreateEventForm() {
                         })
                       }
                     >
-                      {Object.entries(contributionLabels).map(([value, label]) => (
+                      {Object.entries(contributionLabels).filter(([value]) => canManage || value !== 'AUTHOR').map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
@@ -511,7 +508,7 @@ export function CreateEventForm() {
         <button
           type="submit"
           className="apply-submit"
-          disabled={isSaving || types.length === 0}
+          disabled={isSaving || types.length === 0 || !creatorId}
         >
           {isSaving ? 'Сохраняем…' : 'Создать мероприятие'}
         </button>

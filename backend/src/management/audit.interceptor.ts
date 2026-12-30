@@ -5,6 +5,7 @@ import {
   Logger,
   NestInterceptor,
 } from '@nestjs/common';
+
 import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import { Observable, concatMap } from 'rxjs';
@@ -47,12 +48,8 @@ function safeText(value: unknown): string {
 }
 
 @Injectable()
-export class AuditInterceptor
-  implements NestInterceptor
-{
-  private readonly logger = new Logger(
-    AuditInterceptor.name,
-  );
+export class AuditInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(AuditInterceptor.name);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -72,16 +69,12 @@ export class AuditInterceptor
 
     const method = request.method.toUpperCase();
 
-    if (
-      !['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)
-    ) {
+    if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) {
       return next.handle();
     }
 
     const path = request.path;
 
-    // Обновление токена происходит автоматически.
-    // Оно не должно засорять журнал.
     if (path === '/auth/refresh') {
       return next.handle();
     }
@@ -105,30 +98,21 @@ export class AuditInterceptor
             path === '/auth/login' ||
             path === '/auth/register'
           ) {
-            const responseUser =
-              asRecord(response.user);
+            const responseUser = asRecord(response.user);
 
             if (
               typeof responseUser.id === 'string' &&
               isUUID(responseUser.id)
             ) {
-              actor = await this.findActor(
-                responseUser.id,
-              );
+              actor = await this.findActor(responseUser.id);
             }
           }
 
-          await this.writeLog(
-            request,
-            response,
-            actor,
-          );
+          await this.writeLog(request, response, actor);
         } catch (error) {
           this.logger.error(
             'Не удалось записать действие в журнал',
-            error instanceof Error
-              ? error.stack
-              : undefined,
+            error instanceof Error ? error.stack : undefined,
           );
         }
 
@@ -140,8 +124,7 @@ export class AuditInterceptor
   private async resolveActor(
     request: AuditRequest,
   ): Promise<AuditActor | null> {
-    const authenticatedUser =
-      asRecord(request.user);
+    const authenticatedUser = asRecord(request.user);
 
     if (
       typeof authenticatedUser.id === 'string' &&
@@ -150,9 +133,7 @@ export class AuditInterceptor
       return this.findActor(authenticatedUser.id);
     }
 
-    const authorization =
-      request.headers.authorization;
-
+    const authorization = request.headers.authorization;
     const secret = process.env.JWT_SECRET;
 
     if (
@@ -160,13 +141,12 @@ export class AuditInterceptor
       authorization?.startsWith('Bearer ')
     ) {
       try {
-        const payload =
-          await this.jwt.verifyAsync<{
-            sub: string;
-          }>(
-            authorization.slice(7),
-            { secret },
-          );
+        const payload = await this.jwt.verifyAsync<{
+          sub: string;
+        }>(
+          authorization.slice(7),
+          { secret },
+        );
 
         if (isUUID(payload.sub)) {
           return this.findActor(payload.sub);
@@ -181,21 +161,18 @@ export class AuditInterceptor
       const refreshToken = cookies.refresh_token;
 
       if (typeof refreshToken === 'string') {
-        const token =
-          await this.prisma.refreshToken.findUnique({
-            where: {
-              token: refreshToken,
-            },
-            select: {
-              userId: true,
-              expiresAt: true,
-            },
-          });
+        const token = await this.prisma.refreshToken.findUnique({
+          where: {
+            token: refreshToken,
+          },
 
-        if (
-          token &&
-          token.expiresAt > new Date()
-        ) {
+          select: {
+            userId: true,
+            expiresAt: true,
+          },
+        });
+
+        if (token && token.expiresAt > new Date()) {
           return this.findActor(token.userId);
         }
       }
@@ -209,6 +186,7 @@ export class AuditInterceptor
   ): Promise<AuditActor | null> {
     const user = await this.prisma.user.findUnique({
       where: { id },
+
       select: {
         id: true,
         surname: true,
@@ -244,7 +222,7 @@ export class AuditInterceptor
         .join(' '),
 
       departments: user.departments.map(
-        (membership) => membership.department,
+        membership => membership.department,
       ),
     };
   }
@@ -255,7 +233,6 @@ export class AuditInterceptor
   ) {
     const path = request.path;
     const method = request.method.toUpperCase();
-
     const title = safeText(response.title);
 
     let action =
@@ -299,7 +276,36 @@ export class AuditInterceptor
     } else if (path.startsWith('/events')) {
       resource = 'Мероприятия';
 
-      if (path.includes('/tasks')) {
+      if (path.endsWith('/rating/finalize')) {
+        resource = 'Рейтинг';
+
+        description =
+          'Рейтинг мероприятия обработан (начисления и штрафы)';
+      } else if (
+        path === '/events/types' ||
+        path.startsWith('/events/types/')
+      ) {
+        resource = 'Типы мероприятий';
+
+        if (method === 'POST') {
+          description = 'Создан тип мероприятия';
+        } else if (method === 'DELETE') {
+          description = response.deleted === true
+            ? 'Тип мероприятия удалён навсегда'
+            : 'Тип мероприятия перенесён в архив';
+        } else if (path.endsWith('/restore')) {
+          description = 'Тип мероприятия восстановлен из архива';
+        } else {
+          description = 'Изменён тип мероприятия';
+        }
+
+        if (typeof response.name === 'string') {
+          description += ` «${response.name}»`;
+        }
+      } else if (path.endsWith('/points')) {
+        resource = 'Рейтинг';
+        description = 'Изменены баллы мероприятия';
+      } else if (path.includes('/tasks')) {
         resource = 'Задачи мероприятий';
 
         description =
@@ -327,23 +333,17 @@ export class AuditInterceptor
       if (title) {
         description += ` «${title}»`;
       }
-    } else if (
-      path === '/users/process-applications'
-    ) {
+    } else if (path === '/users/process-applications') {
       resource = 'Заявки';
       action = 'APPLICATIONS';
 
       const body = asRecord(request.body);
 
-      const approved = Array.isArray(
-        body.approveIds,
-      )
+      const approved = Array.isArray(body.approveIds)
         ? body.approveIds.length
         : 0;
 
-      const rejected = Array.isArray(
-        body.rejectIds,
-      )
+      const rejected = Array.isArray(body.rejectIds)
         ? body.rejectIds.length
         : 0;
 
@@ -379,8 +379,7 @@ export class AuditInterceptor
       action = 'REGISTER';
       description = 'Подана заявка в Актив';
     } else {
-      description =
-        `${method} ${safeText(path)}`;
+      description = `${method} ${safeText(path)}`;
     }
 
     return {
@@ -390,9 +389,7 @@ export class AuditInterceptor
     };
   }
 
-  private countFiles(
-    request: AuditRequest,
-  ): number {
+  private countFiles(request: AuditRequest): number {
     if (Array.isArray(request.files)) {
       return request.files.length;
     }
@@ -401,8 +398,7 @@ export class AuditInterceptor
 
     const count = Object.values(groups).reduce(
       (total: number, value) =>
-        total +
-        (Array.isArray(value) ? value.length : 0),
+        total + (Array.isArray(value) ? value.length : 0),
       0,
     );
 
@@ -414,12 +410,11 @@ export class AuditInterceptor
     response: Dictionary,
     actor: AuditActor | null,
   ) {
-    const event =
-      this.describeAction(request, response);
+    const event = this.describeAction(request, response);
 
     const departments = new Map(
       actor?.departments.map(
-        (item) => [item.id, item.name] as const,
+        item => [item.id, item.name] as const,
       ) ?? [],
     );
 
@@ -468,8 +463,7 @@ export class AuditInterceptor
               {
                 ...common,
                 action: 'UPLOAD',
-                description:
-                  `Загружено файлов: ${fileCount}`,
+                description: `Загружено файлов: ${fileCount}`,
                 fileCount,
               },
             ]

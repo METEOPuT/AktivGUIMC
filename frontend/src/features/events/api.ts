@@ -1,6 +1,11 @@
 import { fetchApi } from '../../api/fetchApi';
+
 import type {
   Event,
+  PublicEvent,
+  EventAccess,
+  EventRatingSettings,
+  SaveEventType,
   EventDraftParticipant,
   EventDraftTask,
   EventTaskStatus,
@@ -39,9 +44,8 @@ export async function fetchEventTypes(): Promise<EventType[]> {
 
 export async function createEvent(data: {
   title: string;
-  description?: string;
-  location?: string;
-  points: number;
+  description: string;
+  location: string;
   startsAt: string;
   endsAt: string;
   typeId: string;
@@ -55,11 +59,14 @@ export async function createEvent(data: {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
+
     const message = Array.isArray(body?.message)
       ? body.message.join(' ')
       : body?.message;
 
-    throw new Error(message || 'Не удалось создать мероприятие');
+    throw new Error(
+      message || 'Не удалось создать мероприятие',
+    );
   }
 
   return response.json();
@@ -141,4 +148,98 @@ export async function removeEventParticipant(
   if (!response.ok) {
     throw new Error('Не удалось убрать участника');
   }
+}
+
+async function eventJson<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
+  const response = await fetchApi(path, options);
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+
+    throw new Error(
+      Array.isArray(body?.message)
+        ? body.message.join(' ')
+        : body?.message || 'Не удалось выполнить запрос',
+    );
+  }
+
+  return response.json();
+}
+
+export function fetchPublicEvents(): Promise<PublicEvent[]> {
+  return eventJson('/events/public');
+}
+
+export function fetchEventAccess(): Promise<EventAccess> {
+  return eventJson('/events/access');
+}
+
+export function saveEventTypeRating(
+  id: string,
+  settings: EventRatingSettings,
+): Promise<EventType> {
+  return eventJson(`/events/types/${id}/rating`, {
+    method: 'PATCH',
+    body: JSON.stringify(settings),
+  });
+}
+
+export function updateEventPoints(
+  id: string,
+  points: number,
+): Promise<Event> {
+  return eventJson(`/events/${id}/points`, {
+    method: 'PATCH',
+    body: JSON.stringify({ points }),
+  });
+}
+
+export function finalizeEventRating(
+  id: string,
+): Promise<Event> {
+  return eventJson(`/events/${id}/rating/finalize`, {
+    method: 'POST',
+  });
+}
+
+export function fetchManagedEventTypes(): Promise<EventType[]> {
+  return eventJson('/events/types/manage');
+}
+
+export function createEventType(
+  data: SaveEventType,
+): Promise<EventType> {
+  return eventJson('/events/types', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateEventType(
+  id: string,
+  data: SaveEventType,
+): Promise<EventType> {
+  return eventJson(`/events/types/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function archiveEventType(
+  id: string,
+): Promise<EventType & { deleted: boolean }> {
+  return eventJson(`/events/types/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function restoreEventType(
+  id: string,
+): Promise<EventType> {
+  return eventJson(`/events/types/${id}/restore`, {
+    method: 'PATCH',
+  });
 }

@@ -1,4 +1,4 @@
-﻿import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
 import { Layout } from './components/Layout';
@@ -42,7 +42,7 @@ function App() {
         {/* Мероприятия */}
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/create" element={<CreateEventPage />} />
-        <Route path="/events/:eventId/workspace" element={<EventWorkspacePage />} />
+        <Route path="/events/:eventId/workspace" element={isAuthenticated ? <EventWorkspacePage /> : <Navigate to="/login" replace />} />
 
         {/* Новости */}
         <Route path="/news" element={<NewsPage />} />

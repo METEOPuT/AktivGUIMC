@@ -17,6 +17,7 @@ export interface EventTask {
 
 export interface EventParticipant {
   activistId: string;
+  awardedPoints: number | null;
   isAuthor: boolean;
   isDistinguished: boolean;
   eventRole: string | null;
@@ -33,25 +34,52 @@ export interface EventParticipant {
   };
 }
 
-export interface Event {
+export interface PublicEvent {
   id: string;
   title: string;
   description: string | null;
   location: string | null;
-  coverUrl: string | null;
-  points: number;
   startsAt: string;
   endsAt: string;
+}
+
+export interface Event extends PublicEvent {
+  type: { id: string; name: string };
+  coverUrl: string | null;
+  points: number;
+  orgPercent: number;
+  activeOrgPercent: number;
+  authorPercent: number;
+  ratingFinalizedAt: string | null;
+  permissions?: { canManage: boolean; canEditTasks: boolean; canEditTeam: boolean };
   status: EventStatus;
-  type: { name: string };
-  _count: { participants: number };
+  _count: { participants: number; tasks?: number };
+  teamSummary?: { authors: string[]; activeOrgs: number; orgs: number };
   tasks?: EventTask[];
   participants?: EventParticipant[];
 }
 
-export interface EventType {
+export interface EventRatingSettings {
+  defaultPoints: number;
+  orgPercent: number;
+  activeOrgPercent: number;
+  authorPercent: number;
+}
+
+export interface EventType extends EventRatingSettings {
   id: string;
   name: string;
+  archivedAt: string | null;
+  _count?: { events: number };
+}
+
+export interface SaveEventType extends EventRatingSettings {
+  name: string;
+}
+
+export interface EventAccess {
+  activistId: string | null;
+  canManage: boolean;
 }
 
 export interface EventDraftTask {

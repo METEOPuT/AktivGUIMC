@@ -76,7 +76,7 @@ function Rating({ data, userId }: { data: ActivistDashboard; userId: string }) {
 
   const awards = data.awards.map(award => (
     <li key={award.id}>
-      <span>+{award.points} за «{award.title}»</span>
+      <span>{award.points > 0 ? "+" : ""}{award.points} за «{award.title}»</span>
       <time dateTime={award.date}>{new Date(award.date).toLocaleDateString('ru-RU')}</time>
     </li>
   ));
@@ -88,11 +88,11 @@ function Rating({ data, userId }: { data: ActivistDashboard; userId: string }) {
         <div>
           <h3>Ваши баллы: {current?.rating ?? '—'}</h3>
           <p>Динамика за месяц: нет данных</p>
-          <p>Последние начисления:</p>
+          <p>Начисления и штрафы:</p>
           <div className="activist-home__awards">
-            {awards.length ? <ul>{awards.slice(0, 3)}</ul> : <p>Начислений пока нет</p>}
+            {awards.length ? <ul>{awards.slice(0, 3)}</ul> : <p>Начислений и штрафов пока нет</p>}
             <button className="activist-home__pill" onClick={() => openList('awards')}>
-              Все начисления
+              Начисления и штрафы
             </button>
           </div>
         </div>
@@ -117,8 +117,8 @@ function Rating({ data, userId }: { data: ActivistDashboard; userId: string }) {
           </button>
         </div>
       </div>
-      <dialog ref={dialog} aria-label={list === 'ranking' ? 'Рейтинг' : 'Все начисления'}>
-        <h2>{list === 'ranking' ? 'Рейтинг' : 'Все начисления'}</h2>
+      <dialog ref={dialog} aria-label={list === 'ranking' ? 'Рейтинг' : 'Начисления и штрафы'}>
+        <h2>{list === 'ranking' ? 'Рейтинг' : 'Начисления и штрафы'}</h2>
         {list === 'ranking' ? (
           <ol>
             {data.ranking.map((member, i) => (
@@ -128,7 +128,7 @@ function Rating({ data, userId }: { data: ActivistDashboard; userId: string }) {
               </li>
             ))}
           </ol>
-        ) : awards.length ? <ul>{awards}</ul> : <p>Начислений пока нет</p>}
+        ) : awards.length ? <ul>{awards}</ul> : <p>Начислений и штрафов пока нет</p>}
         <button className="activist-home__pill" onClick={() => dialog.current?.close()}>Закрыть</button>
       </dialog>
     </section>

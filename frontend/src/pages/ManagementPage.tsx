@@ -1,3 +1,5 @@
+import { EventManagementPage } from './EventManagementPage';
+import { EventWorkspacePage } from './EventWorkspacePage';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { fetchApi } from '../api/fetchApi';
@@ -187,7 +189,8 @@ type IconName =
   | 'upload'
   | 'refresh'
   | 'applications'
-  | 'trash';
+  | 'trash'
+  | 'events';
 
 function ManagementIcon({
   name,
@@ -197,6 +200,13 @@ function ManagementIcon({
   size?: number;
 }) {
   const paths: Record<IconName, ReactNode> = {
+    events: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4M17 3v4M3 10h18M8 16l3 3 5-6" />
+      </>
+    ),
+
     departments: (
       <>
         <rect x="9" y="2" width="6" height="6" rx="1" />
@@ -391,6 +401,19 @@ function ManagementHome() {
             <ManagementIcon name="arrow" />
           </span>
         </Link>
+        <Link to="/management/events" className="management__tile management__tile--large">
+          <div className="management__tile-icon">
+            <ManagementIcon name="events" size={32} />
+          </div>
+          <div>
+            <h2>Управление мероприятиями и рейтингом</h2>
+            <p>Стоимость мероприятий, метки активистов и начисление баллов</p>
+          </div>
+          <span className="management__tile-arrow">
+            <ManagementIcon name="arrow" />
+          </span>
+        </Link>
+
       </div>
     </>
   );
@@ -1213,6 +1236,8 @@ export function ManagementPage() {
         <Route path="departments/new" element={<NewDepartmentPage />} />
         <Route path="departments/:departmentId" element={<DepartmentPage />} />
         <Route path="applications" element={<ApplicationsPage />} />
+        <Route path="events" element={<EventManagementPage />} />
+        <Route path="events/:eventId" element={<EventWorkspacePage managementMode />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="permissions" element={<PermissionsPage />} />
       </Routes>

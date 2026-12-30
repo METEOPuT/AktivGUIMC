@@ -10,6 +10,8 @@ import {
   addEventTask,
   deleteEventTask,
   fetchEvent,
+  updateEventPoints,
+  finalizeEventRating,
   removeEventParticipant,
   saveEventParticipant,
   updateEventTask,
@@ -24,9 +26,9 @@ import type {
 import './EventWorkspacePage.css';
 
 const contributionLabels: Record<EventContribution, string> = {
-  PARTICIPANT: 'Участник',
+  PARTICIPANT: 'Орг',
   AUTHOR: 'Автор',
-  DISTINGUISHED: 'Хорошо работал',
+  DISTINGUISHED: 'Активный орг',
 };
 
 const nextTaskStatus: Record<EventTaskStatus, EventTaskStatus> = {
@@ -51,8 +53,10 @@ function contributionFor(participant: EventParticipant): EventContribution {
   return 'PARTICIPANT';
 }
 
-export function EventWorkspacePage() {
+export function EventWorkspacePage({ managementMode = false }: { managementMode?: boolean }) {
   const { eventId = '' } = useParams();
+  const [teamDirty, setTeamDirty] = useState(false);
+  const [pointsDraft, setPointsDraft] = useState('');
   const [event, setEvent] = useState<Event | null>(null);
   const [activists, setActivists] = useState<Activist[]>([]);
   const [selectedActivistId, setSelectedActivistId] = useState('');
@@ -73,6 +77,8 @@ export function EventWorkspacePage() {
     ]);
 
     setEvent(eventRecord);
+    setPointsDraft(String(eventRecord.points));
+    setTeamDirty(false);
     setActivists(eventActivists);
   }, [eventId]);
 
@@ -117,6 +123,14 @@ export function EventWorkspacePage() {
     }
   }
 
+  const canManage = event?.permissions?.canManage === true;
+  const canEditTasks = event?.permissions?.canEditTasks === true;
+  const hasLegacyAwards = (event?.participants ?? []).some(p => (p.awardedPoints ?? 0) !== 0);
+  const ratingLocked = !!event?.ratingFinalizedAt || event?.status === 'CANCELLED' || hasLegacyAwards;
+  const canEditTeam = event?.permissions?.canEditTeam === true && !ratingLocked;
+  const canEditParticipant = (participant: EventParticipant) =>
+    canEditTeam && (canManage || !participant.isAuthor);
+
   function isOverdue(task: EventTask) {
     return (
       task.status === 'TODO' &&
@@ -154,6 +168,7 @@ export function EventWorkspacePage() {
       >
     >,
   ) {
+    setTeamDirty(true);
     setEvent((current) => {
       if (!current) return current;
 
@@ -204,20 +219,20 @@ export function EventWorkspacePage() {
     );
   }
 
-  if (!event) {
+  if (!event || (managementMode && !canManage)) {
     return (
-      <main className="event-workspace">
+      <section className={managementMode ? "event-workspace event-workspace--management" : "event-workspace"}>
         <p className="form-error">
-          {error || 'Мероприятие не найдено.'}
+          {error || (managementMode ? 'Нет доступа к управлению мероприятием.' : 'Мероприятие не найдено.')}
         </p>
-        <Link to="/events">Вернуться к мероприятиям</Link>
-      </main>
+        <Link to={managementMode ? "/management/events?tab=events" : "/events"}>Вернуться к мероприятиям</Link>
+      </section>
     );
   }
 
   return (
-    <main className="event-workspace">
-      <Link className="event-workspace__back" to="/events">
+    <section className={managementMode ? "event-workspace event-workspace--management" : "event-workspace"}>
+      <Link className="event-workspace__back" to={managementMode ? "/management/events?tab=events" : "/events"}>
         ← Все мероприятия
       </Link>
 
@@ -228,8 +243,8 @@ export function EventWorkspacePage() {
           </span>
           <h1>{event.title}</h1>
           <p>
-            {event.type.name} · {formatEventDateTime(event.startsAt)} —{' '}
-            {formatEventDateTime(event.endsAt)}
+            {event.type.name} · {new Date(event.startsAt).toLocaleString('ru-RU')} —{' '}
+            {new Date(event.endsAt).toLocaleString('ru-RU')}
           </p>
           {event.location && <p>{event.location}</p>}
         </div>
@@ -248,6 +263,44 @@ export function EventWorkspacePage() {
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+
+      {canManage && managementMode && (
+        <section className="event-workspace__panel event-rating-panel">
+          <h2>Баллы и рейтинг</h2>
+          <p>Коэффициенты сохранены при создании мероприятия: Орг — {event.orgPercent}%, Активный орг — {event.activeOrgPercent}%, Автор — {event.authorPercent}%.</p>
+          <form className="event-rating-panel__form" onSubmit={(e) => {
+            e.preventDefault();
+            const value = Number(pointsDraft);
+            if (!pointsDraft.trim() || !Number.isInteger(value) || value < -100000 || value > 100000) return;
+            void runAction(() => updateEventPoints(eventId, value));
+          }}>
+            <label>
+              Базовая стоимость
+              <input type="number" min={-100000} max={100000} step={1} required value={pointsDraft}
+                onChange={e => setPointsDraft(e.target.value)} disabled={ratingLocked || isSaving} />
+            </label>
+            <button type="submit" className="management__button" disabled={ratingLocked || isSaving || teamDirty || pointsDraft === String(event.points)}>Сохранить баллы</button>
+          </form>
+          <div className="event-rating-panel__awards">
+            {(event.participants ?? []).map(participant => {
+              const percent = participant.isAuthor ? event.authorPercent : participant.isDistinguished ? event.activeOrgPercent : event.orgPercent;
+              return <div key={participant.activistId}>
+                <span>{personName(participant.activist.user)} · {contributionLabels[contributionFor(participant)]}</span>
+                <strong>{event.ratingFinalizedAt || hasLegacyAwards ? participant.awardedPoints ?? 0 : Math.sign(event.points) * Math.round(Math.abs(event.points) * percent / 100)} баллов</strong>
+              </div>;
+            })}
+          </div>
+          {event.ratingFinalizedAt ? <p>Рейтинг начислен {new Date(event.ratingFinalizedAt).toLocaleString('ru-RU')}.</p>
+            : hasLegacyAwards ? <p>Найдены прежние начисления. Повторное начисление заблокировано.</p>
+            : <button type="button" className="management__button"
+                disabled={ratingLocked || isSaving || pointsDraft !== String(event.points) || teamDirty || new Date(event.endsAt) > new Date() || !(event.participants ?? []).length}
+                onClick={() => {
+                  if (window.confirm('Начислить рейтинг всем участникам и закрыть изменение баллов и меток?')) void runAction(() => finalizeEventRating(eventId));
+                }}>Начислить рейтинг и завершить</button>}
+          {teamDirty && <p>Перед начислением сохраните изменения команды.</p>}
+          {!event.ratingFinalizedAt && new Date(event.endsAt) > new Date() && <p>Начисление станет доступно после окончания мероприятия.</p>}
+        </section>
       )}
 
       <section className="event-workspace__panel">
@@ -325,7 +378,7 @@ export function EventWorkspacePage() {
                     }`}
                     title={`${statusLabel}. Нажмите, чтобы сменить статус.`}
                     aria-label={`${task.title}: ${statusLabel}. Нажмите, чтобы сменить статус.`}
-                    disabled={isSaving}
+                    disabled={isSaving || !canEditTasks}
                     onClick={() =>
                       runAction(() =>
                         updateEventTask(
@@ -342,7 +395,7 @@ export function EventWorkspacePage() {
                     type="button"
                     className="event-workspace__remove"
                     aria-label={`Удалить пункт «${task.title}»`}
-                    disabled={isSaving}
+                    disabled={isSaving || !canEditTasks}
                     onClick={() =>
                       runAction(() => deleteEventTask(eventId, task.id))
                     }
@@ -387,7 +440,7 @@ export function EventWorkspacePage() {
             className="apply-submit"
             onClick={addTask}
             disabled={
-              isSaving ||
+              isSaving || !canEditTasks ||
               !newTaskTitle.trim() ||
               !newTaskDate
             }
@@ -410,7 +463,7 @@ export function EventWorkspacePage() {
           </div>
         </div>
 
-        <div className="event-workspace__add-member">
+        {canEditTeam && <div className="event-workspace__add-member">
           <label>
             Активист
             <select
@@ -437,7 +490,7 @@ export function EventWorkspacePage() {
                 )
               }
             >
-              {Object.entries(contributionLabels).map(([value, label]) => (
+              {Object.entries(contributionLabels).filter(([value]) => canManage || value !== 'AUTHOR').map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
@@ -459,7 +512,7 @@ export function EventWorkspacePage() {
           >
             Добавить активиста
           </button>
-        </div>
+        </div>}
 
         {(event.participants ?? []).length === 0 ? (
           <p className="event-workspace__empty">
@@ -480,6 +533,7 @@ export function EventWorkspacePage() {
                   Вклад
                   <select
                     value={contributionFor(participant)}
+                    disabled={!canEditParticipant(participant) || isSaving}
                     onChange={(inputEvent) => {
                       const contribution =
                         inputEvent.target.value as EventContribution;
@@ -490,7 +544,7 @@ export function EventWorkspacePage() {
                       });
                     }}
                   >
-                    {Object.entries(contributionLabels).map(([value, label]) => (
+                    {Object.entries(contributionLabels).filter(([value]) => canManage || value !== 'AUTHOR' || participant.isAuthor).map(([value, label]) => (
                       <option key={value} value={value}>{label}</option>
                     ))}
                   </select>
@@ -499,6 +553,7 @@ export function EventWorkspacePage() {
                   Роль в мероприятии
                   <input
                     value={participant.eventRole ?? ''}
+                    disabled={!canEditParticipant(participant) || isSaving}
                     onChange={(inputEvent) =>
                       updateParticipantDraft(participant.activistId, {
                         eventRole: inputEvent.target.value,
@@ -511,7 +566,7 @@ export function EventWorkspacePage() {
                 <button
                   type="button"
                   className="event-workspace__save-member"
-                  disabled={isSaving}
+                  disabled={isSaving || !canEditParticipant(participant)}
                   onClick={() => saveParticipant(participant)}
                 >
                   Сохранить
@@ -520,7 +575,7 @@ export function EventWorkspacePage() {
                   type="button"
                   className="event-workspace__remove"
                   aria-label={`Убрать ${personName(participant.activist.user)} из мероприятия`}
-                  disabled={isSaving}
+                  disabled={isSaving || !canEditParticipant(participant)}
                   onClick={() =>
                     runAction(() =>
                       removeEventParticipant(
@@ -537,6 +592,6 @@ export function EventWorkspacePage() {
           </div>
         )}
       </section>
-    </main>
+    </section>
   );
 }

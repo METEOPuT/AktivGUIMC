@@ -85,6 +85,7 @@ export class UsersService {
           OR: [
             { event: { status: { in: ['PREPARATION', 'IN_PROGRESS'] } } },
             { awardedPoints: { gt: 0 } },
+            { awardedPoints: { lt: 0 } },
           ],
         },
         orderBy: { event: { startsAt: 'asc' } },
@@ -120,12 +121,12 @@ export class UsersService {
         .map(({ event }) => event)
         .filter(({ status }) => status === 'PREPARATION' || status === 'IN_PROGRESS'),
       awards: participation
-        .filter(({ awardedPoints }) => awardedPoints && awardedPoints > 0)
+        .filter(({ awardedPoints }) => (awardedPoints ?? 0) !== 0)
         .map(({ event, awardedPoints }) => ({
           id: event.id,
           title: event.title,
           date: event.endsAt,
-          points: awardedPoints,
+          points: awardedPoints ?? 0,
         }))
         .sort((a, b) => b.date.getTime() - a.date.getTime()),
     };

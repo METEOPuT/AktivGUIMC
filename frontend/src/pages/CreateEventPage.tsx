@@ -1,19 +1,19 @@
 import { CreateEventForm } from '../features/events/CreateEventForm';
 import { useAuth } from '../context/AuthContext';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import './EventsPage.css';
 
 export function CreateEventPage() {
   const { isAuthenticated } = useAuth();
-
-  // Защита: только авторизованные могут создавать
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return (
-    <main className="applications-page">
-      <header className="applications-page__header">
+    <section className="events-page events-page--builder">
+      <Link to="/events" className="management__back">← Все мероприятия</Link>
+      <header className="management__header">
         <h1>Новое мероприятие</h1>
       </header>
       <CreateEventForm />
-    </main>
+    </section>
   );
 }
