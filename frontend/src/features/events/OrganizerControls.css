@@ -1,0 +1,307 @@
+.organizer-row {
+  min-width: 0;
+}
+
+.organizer-row .row-card {
+  --row-card-height: 52px;
+  padding-right: 10px;
+  gap: 9px;
+}
+
+.organizer-row .row-card:hover {
+  transform: none;
+}
+
+.organizer-row .row-card__name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.organizer-row .row-card__avatar {
+  font-size: 18px;
+}
+
+.organizer-row .row-card__details {
+  max-width: 65%;
+  gap: 6px;
+}
+
+.organizer-search {
+  display: grid;
+  gap: 12px;
+}
+
+.organizer-search__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.organizer-search__input {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+}
+
+.organizer-search__input:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.organizer-search__input svg {
+  flex: 0 0 auto;
+}
+
+.organizer-search__input input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.organizer-search__count {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.organizer-search__bulk {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue-50);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.organizer-search__bulk:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--white);
+}
+
+.organizer-search__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  max-height: 246px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 5px 6px;
+  scrollbar-gutter: stable;
+}
+
+.organizer-search__person {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.organizer-search__person[draggable="true"] {
+  cursor: grab;
+}
+
+.organizer-search__person[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.organizer-search__hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  cursor: inherit;
+}
+
+.organizer-search__plus {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--color-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.organizer-search__person:hover .organizer-search__plus,
+.organizer-search__person:focus-within .organizer-search__plus {
+  background: var(--color-primary);
+  color: var(--white);
+}
+
+.organizer-search__empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.organizer-search__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.organizer-contribution {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+button.organizer-contribution {
+  cursor: pointer;
+}
+
+button.organizer-contribution:hover:not(:disabled),
+button.organizer-contribution[aria-expanded="true"] {
+  border-color: var(--color-primary);
+}
+
+.organizer-contribution--author {
+  background: var(--blue-50);
+  color: var(--blue-800);
+}
+
+.organizer-contribution--distinguished {
+  background: var(--yellow-50);
+  color: var(--yellow-900);
+}
+
+.organizer-contribution svg {
+  flex: 0 0 auto;
+}
+
+.organizer-contribution__popup {
+  position: fixed;
+  z-index: 2000;
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--black) 16%, transparent);
+}
+
+.organizer-contribution__popup button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.organizer-contribution__popup button:hover,
+.organizer-contribution__popup button[aria-pressed="true"] {
+  background: var(--blue-50);
+  color: var(--color-primary);
+}
+
+.organizer-contribution__popup button:focus-visible,
+.organizer-search button:focus-visible,
+.organizer-contribution:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.organizer-contribution:disabled,
+.organizer-search button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .organizer-search__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .organizer-search__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .organizer-row .row-card__details {
+    max-width: 65%;
+  }
+}
+
+/* Компактный вариант только для создания и административной настройки. */
+.organizer-search--compact .organizer-search__list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+  max-height: 218px;
+}
+
+.organizer-search--compact .row-card {
+  --row-card-height: 46px;
+  gap: 7px;
+  padding-right: 7px;
+}
+
+.organizer-search--compact .row-card__name {
+  font-size: 13px;
+}
+
+.organizer-search--compact .organizer-search__plus {
+  width: 25px;
+  height: 25px;
+  flex-basis: 25px;
+  font-size: 18px;
+}

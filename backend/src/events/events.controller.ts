@@ -4,7 +4,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import {
   AddEventTaskDto, CreateEventDto, CreateEventParticipantDto,
-  SaveEventTypeRatingDto, SaveEventTypeDto, UpdateEventPointsDto,
+  SaveEventTypeRatingDto, SaveEventTypeDto, UpdateEventPointsDto, UpdateEventCoefficientsDto,
 } from './dto/create-event.dto.js';
 import { UpdateEventTaskDto } from './dto/update-event-task.dto.js';
 import { EventsService } from './events.service.js';
@@ -94,10 +94,26 @@ export class EventsController {
     return this.eventsService.create(body, req.user.id);
   }
 
+  @Delete(':id')
+  @UseGuards(AuthGuard('jwt'))
+  deleteEvent(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {
+    return this.eventsService.deleteEvent(req.user.id, id);
+  }
+
   @Patch(':id/points')
   @UseGuards(AuthGuard('jwt'))
   updatePoints(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateEventPointsDto) {
     return this.eventsService.updatePoints(req.user.id, id, body.points);
+  }
+
+  @Patch(':id/coefficients')
+  @UseGuards(AuthGuard('jwt'))
+  updateCoefficients(
+    @Req() req: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateEventCoefficientsDto,
+  ) {
+    return this.eventsService.updateCoefficients(req.user.id, id, body);
   }
 
   @Post(':id/rating/finalize')

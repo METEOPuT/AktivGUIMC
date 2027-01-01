@@ -1,0 +1,110 @@
+.icon-action-button {
+  --icon-action-size: 36px;
+  box-sizing: border-box;
+  display: inline-grid;
+  width: var(--icon-action-size);
+  height: var(--icon-action-size);
+  min-width: var(--icon-action-size);
+  flex: 0 0 var(--icon-action-size);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.icon-action-button svg {
+  display: block;
+  width: 61%;
+  height: 61%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.icon-action-button--delete {
+  background: var(--pink-50);
+  color: var(--red-500);
+}
+
+.icon-action-button--edit {
+  background: var(--blue-50);
+  color: var(--blue-800);
+}
+
+.icon-action-button--delete:hover:not(:disabled),
+.icon-action-button--delete:focus-visible:not(:disabled) {
+  background: var(--red-500);
+  color: var(--white);
+}
+
+.icon-action-button--edit:hover:not(:disabled),
+.icon-action-button--edit:focus-visible:not(:disabled) {
+  background: var(--blue-500);
+  color: var(--white);
+}
+
+.icon-action-button__lid {
+  transform-box: view-box;
+  transform-origin: 19.5px 7.5px;
+  transition: transform 230ms cubic-bezier(.2,.8,.2,1.1);
+}
+
+.icon-action-button--delete:hover:not(:disabled) .icon-action-button__lid,
+.icon-action-button--delete:focus-visible:not(:disabled) .icon-action-button__lid {
+  transform: translateY(-1px) rotate(23deg);
+}
+
+.icon-action-button__pencil {
+  transform-box: view-box;
+  transform-origin: 6px 19px;
+  transition: transform 260ms ease;
+}
+
+.icon-action-button__trail {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  opacity: 0;
+  transition: stroke-dashoffset 230ms ease, opacity 150ms ease;
+}
+
+.icon-action-button--edit:hover:not(:disabled) .icon-action-button__pencil,
+.icon-action-button--edit:focus-visible:not(:disabled) .icon-action-button__pencil {
+  transform: translate(3px, -1px) rotate(12deg);
+}
+
+.icon-action-button--edit:hover:not(:disabled) .icon-action-button__trail,
+.icon-action-button--edit:focus-visible:not(:disabled) .icon-action-button__trail {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition-delay: 50ms;
+}
+
+.icon-action-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-primary);
+}
+
+.icon-action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-action-button,
+  .icon-action-button__lid,
+  .icon-action-button__pencil,
+  .icon-action-button__trail {
+    transition: none;
+  }
+
+  .icon-action-button--delete:hover:not(:disabled) .icon-action-button__lid,
+  .icon-action-button--delete:focus-visible:not(:disabled) .icon-action-button__lid,
+  .icon-action-button--edit:hover:not(:disabled) .icon-action-button__pencil,
+  .icon-action-button--edit:focus-visible:not(:disabled) .icon-action-button__pencil {
+    transform: none;
+  }
+}

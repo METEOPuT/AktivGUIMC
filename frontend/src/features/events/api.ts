@@ -1,5 +1,4 @@
 import { fetchApi } from '../../api/fetchApi';
-
 import type {
   Event,
   PublicEvent,
@@ -59,14 +58,11 @@ export async function createEvent(data: {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-
     const message = Array.isArray(body?.message)
       ? body.message.join(' ')
       : body?.message;
 
-    throw new Error(
-      message || 'Не удалось создать мероприятие',
-    );
+    throw new Error(message || 'Не удалось создать мероприятие');
   }
 
   return response.json();
@@ -150,22 +146,12 @@ export async function removeEventParticipant(
   }
 }
 
-async function eventJson<T>(
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
+async function eventJson<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetchApi(path, options);
-
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-
-    throw new Error(
-      Array.isArray(body?.message)
-        ? body.message.join(' ')
-        : body?.message || 'Не удалось выполнить запрос',
-    );
+    throw new Error(Array.isArray(body?.message) ? body.message.join(' ') : body?.message || 'Не удалось выполнить запрос');
   }
-
   return response.json();
 }
 
@@ -177,69 +163,51 @@ export function fetchEventAccess(): Promise<EventAccess> {
   return eventJson('/events/access');
 }
 
-export function saveEventTypeRating(
-  id: string,
-  settings: EventRatingSettings,
-): Promise<EventType> {
+export function saveEventTypeRating(id: string, settings: EventRatingSettings): Promise<EventType> {
   return eventJson(`/events/types/${id}/rating`, {
-    method: 'PATCH',
-    body: JSON.stringify(settings),
+    method: 'PATCH', body: JSON.stringify(settings),
   });
 }
 
-export function updateEventPoints(
-  id: string,
-  points: number,
-): Promise<Event> {
+export function updateEventPoints(id: string, points: number): Promise<Event> {
   return eventJson(`/events/${id}/points`, {
-    method: 'PATCH',
-    body: JSON.stringify({ points }),
+    method: 'PATCH', body: JSON.stringify({ points }),
   });
 }
 
-export function finalizeEventRating(
-  id: string,
-): Promise<Event> {
-  return eventJson(`/events/${id}/rating/finalize`, {
-    method: 'POST',
-  });
+export function finalizeEventRating(id: string): Promise<Event> {
+  return eventJson(`/events/${id}/rating/finalize`, { method: 'POST' });
 }
 
 export function fetchManagedEventTypes(): Promise<EventType[]> {
   return eventJson('/events/types/manage');
 }
 
-export function createEventType(
-  data: SaveEventType,
-): Promise<EventType> {
-  return eventJson('/events/types', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+export function createEventType(data: SaveEventType): Promise<EventType> {
+  return eventJson('/events/types', { method: 'POST', body: JSON.stringify(data) });
 }
 
-export function updateEventType(
-  id: string,
-  data: SaveEventType,
-): Promise<EventType> {
-  return eventJson(`/events/types/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
+export function updateEventType(id: string, data: SaveEventType): Promise<EventType> {
+  return eventJson(`/events/types/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
 }
 
-export function archiveEventType(
-  id: string,
-): Promise<EventType & { deleted: boolean }> {
-  return eventJson(`/events/types/${id}`, {
-    method: 'DELETE',
-  });
+export function archiveEventType(id: string): Promise<EventType & { deleted: boolean }> {
+  return eventJson(`/events/types/${id}`, { method: 'DELETE' });
 }
 
-export function restoreEventType(
+export function restoreEventType(id: string): Promise<EventType> {
+  return eventJson(`/events/types/${id}/restore`, { method: 'PATCH' });
+}
+
+export function deleteEvent(id: string): Promise<{ success: true; id: string; title: string; typeId: string }> {
+  return eventJson(`/events/${id}`, { method: 'DELETE' });
+}
+
+export function updateEventCoefficients(
   id: string,
-): Promise<EventType> {
-  return eventJson(`/events/types/${id}/restore`, {
-    method: 'PATCH',
+  coefficients: Partial<Pick<EventRatingSettings, 'orgPercent' | 'activeOrgPercent' | 'authorPercent'>>,
+): Promise<Event> {
+  return eventJson(`/events/${id}/coefficients`, {
+    method: 'PATCH', body: JSON.stringify(coefficients),
   });
 }

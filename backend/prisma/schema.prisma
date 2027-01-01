@@ -51,7 +51,8 @@ model Activist {
   photoUrl String?
   rating   Int     @default(0)
 
-  events         EventParticipant[]
+  events             EventParticipant[]
+  assignedEventTasks EventTask[] @relation("EventTaskAssignee")
   ledDepartments Department[] @relation("DepartmentLeader")
 
   createdAt DateTime @default(now())
@@ -218,12 +219,15 @@ model EventTask {
   event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
   title     String
   dueAt     DateTime?
+  assigneeActivistId String? @db.Uuid
+  assignee Activist? @relation("EventTaskAssignee", fields: [assigneeActivistId], references: [id], onDelete: SetNull)
   status    EventTaskStatus @default(TODO)
   sortOrder Int             @default(0)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
   @@index([eventId, sortOrder])
+  @@index([assigneeActivistId])
 }
 
 model AuditLog {

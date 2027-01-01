@@ -1,5 +1,5 @@
 import { EventManagementPage } from './EventManagementPage';
-import { EventWorkspacePage } from './EventWorkspacePage';
+import { EventSettingsPage } from './EventSettingsPage';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { fetchApi } from '../api/fetchApi';
@@ -1237,7 +1237,7 @@ export function ManagementPage() {
         <Route path="departments/:departmentId" element={<DepartmentPage />} />
         <Route path="applications" element={<ApplicationsPage />} />
         <Route path="events" element={<EventManagementPage />} />
-        <Route path="events/:eventId" element={<EventWorkspacePage managementMode />} />
+        <Route path="events/:eventId" element={<EventSettingsPage />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="permissions" element={<PermissionsPage />} />
       </Routes>

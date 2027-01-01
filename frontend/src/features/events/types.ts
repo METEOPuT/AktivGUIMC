@@ -11,6 +11,7 @@ export interface EventTask {
   id: string;
   title: string;
   dueAt: string | null;
+  assigneeActivistId: string | null;
   status: EventTaskStatus;
   sortOrder: number;
 }
@@ -85,6 +86,7 @@ export interface EventAccess {
 export interface EventDraftTask {
   title: string;
   dueAt?: string;
+  assigneeActivistId?: string;
   sortOrder: number;
 }
 

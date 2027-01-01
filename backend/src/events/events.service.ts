@@ -5,24 +5,23 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../database/prisma.service.js';
-
 import type {
   CreateEventDto,
   EventContribution,
   SaveEventTypeRatingDto,
   SaveEventTypeDto,
+  UpdateEventCoefficientsDto,
 } from './dto/create-event.dto.js';
-
 import { UpdateEventTaskDto } from './dto/update-event-task.dto.js';
+
+const DEFAULT_EVENT_ROLE = 'Что-то делает...';
 
 @Injectable()
 export class EventsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Транзакция с защитой от одновременного изменения рейтинга.
   private async ratingTransaction<T>(
     action: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
@@ -37,46 +36,27 @@ export class EventsService {
           error.code === 'P2034'
         ) {
           if (attempt < 2) continue;
-
           throw new ConflictException(
             'Рейтинг изменился одновременно с другим запросом. Повторите операцию.',
           );
         }
-
         throw error;
       }
     }
   }
 
-  // Расчёт баллов с учётом метки активиста.
   private calculateAward(
-    event: {
-      points: number;
-      orgPercent: number;
-      activeOrgPercent: number;
-      authorPercent: number;
-    },
-    member: {
-      isAuthor: boolean;
-      isDistinguished: boolean;
-    },
+    event: { points: number; orgPercent: number; activeOrgPercent: number; authorPercent: number },
+    member: { isAuthor: boolean; isDistinguished: boolean },
   ): number {
     const percent = member.isAuthor
       ? event.authorPercent
-      : member.isDistinguished
-        ? event.activeOrgPercent
-        : event.orgPercent;
+      : member.isDistinguished ? event.activeOrgPercent : event.orgPercent;
 
-    const rounded = Math.round(
-      Math.abs(event.points) * percent / 100,
-    );
-
-    return rounded === 0
-      ? 0
-      : Math.sign(event.points) * rounded;
+    const rounded = Math.round(Math.abs(event.points) * percent / 100);
+    return rounded === 0 ? 0 : Math.sign(event.points) * rounded;
   }
 
-  // Изменяем общий рейтинг только на разницу.
   private async adjustRating(
     tx: Prisma.TransactionClient,
     activistId: string,
@@ -84,47 +64,26 @@ export class EventsService {
     next: number,
   ) {
     const delta = next - previous;
-
     if (delta !== 0) {
       await tx.activist.update({
-        where: {
-          id: activistId,
-        },
-
-        data: {
-          rating: {
-            increment: delta,
-          },
-        },
+        where: { id: activistId },
+        data: { rating: { increment: delta } },
       });
     }
   }
 
-  // Перерасчёт баллов всех участников мероприятия.
   private async recalculateAwards(
     tx: Prisma.TransactionClient,
-    event: {
-      id: string;
-      points: number;
-      orgPercent: number;
-      activeOrgPercent: number;
-      authorPercent: number;
-    },
+    event: { id: string; points: number; orgPercent: number; activeOrgPercent: number; authorPercent: number },
   ) {
     const participants = await tx.eventParticipant.findMany({
-      where: {
-        eventId: event.id,
-      },
-
-      orderBy: {
-        activistId: 'asc',
-      },
+      where: { eventId: event.id },
+      orderBy: { activistId: 'asc' },
     });
 
     for (const participant of participants) {
       const previous = participant.awardedPoints ?? 0;
       const next = this.calculateAward(event, participant);
-
       if (participant.awardedPoints !== next) {
         await tx.eventParticipant.update({
           where: {
@@ -133,88 +92,41 @@ export class EventsService {
               activistId: participant.activistId,
             },
           },
-
-          data: {
-            awardedPoints: next,
-          },
+          data: { awardedPoints: next },
         });
       }
-
-      await this.adjustRating(
-        tx,
-        participant.activistId,
-        previous,
-        next,
-      );
+      await this.adjustRating(tx, participant.activistId, previous, next);
     }
   }
 
-  async getAccess(
-    userId: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
+  async getAccess(userId: string, db: Prisma.TransactionClient = this.prisma) {
     const activist = await db.activist.findUnique({
       where: { userId },
       select: { id: true },
     });
 
-    // На этапе разработки управление доступно
-    // всем авторизованным пользователям.
-    return {
-      activistId: activist?.id ?? null,
-      canManage: true,
-    };
+    // Development mode: all authenticated users can manage events.
+    return { activistId: activist?.id ?? null, canManage: true };
   }
 
-  private async requireManager(
-    userId: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
+  private async requireManager(userId: string, db: Prisma.TransactionClient = this.prisma) {
     const access = await this.getAccess(userId, db);
-
-    if (!access.canManage) {
-      throw new ForbiddenException(
-        'Нет права управления мероприятиями и рейтингом',
-      );
-    }
-
+    if (!access.canManage) throw new ForbiddenException('Нет права управления мероприятиями и рейтингом');
     return access;
   }
 
   private async requireActivist(userId: string) {
     const access = await this.getAccess(userId);
-
-    if (!access.activistId && !access.canManage) {
-      throw new ForbiddenException(
-        'Необходим статус активиста',
-      );
-    }
-
+    if (!access.activistId && !access.canManage) throw new ForbiddenException('Необходим статус активиста');
     return access;
   }
 
-  private async permissions(
-    userId: string,
-    eventId: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
+  private async permissions(userId: string, eventId: string, db: Prisma.TransactionClient = this.prisma) {
     const access = await this.getAccess(userId, db);
-
-    const participant = access.activistId
-      ? await db.eventParticipant.findUnique({
-          where: {
-            eventId_activistId: {
-              eventId,
-              activistId: access.activistId,
-            },
-          },
-
-          select: {
-            isAuthor: true,
-          },
-        })
-      : null;
-
+    const participant = access.activistId ? await db.eventParticipant.findUnique({
+      where: { eventId_activistId: { eventId, activistId: access.activistId } },
+      select: { isAuthor: true },
+    }) : null;
     return {
       canManage: access.canManage,
       canEditTasks: access.canManage || !!participant,
@@ -222,124 +134,56 @@ export class EventsService {
     };
   }
 
-  async assertCanEditTasks(
-    userId: string,
-    eventId: string,
-  ) {
+  async assertCanEditTasks(userId: string, eventId: string) {
     if (!(await this.permissions(userId, eventId)).canEditTasks) {
-      throw new ForbiddenException(
-        'Изменять задачи могут участники мероприятия и управляющий',
-      );
+      throw new ForbiddenException('Изменять задачи могут участники мероприятия и управляющий');
     }
   }
 
   async findPublic() {
     return this.prisma.event.findMany({
-      orderBy: {
-        startsAt: 'asc',
-      },
-
-      where: {
-        status: {
-          not: 'CANCELLED',
-        },
-      },
-
+      orderBy: { startsAt: 'asc' },
+      where: { status: { not: 'CANCELLED' } },
       select: {
-        id: true,
-        title: true,
-        description: true,
-        location: true,
-        startsAt: true,
-        endsAt: true,
+        id: true, title: true, description: true, location: true,
+        startsAt: true, endsAt: true,
       },
     });
   }
 
   async findAll(userId: string) {
     await this.requireActivist(userId);
-
     const events = await this.prisma.event.findMany({
-      orderBy: {
-        startsAt: 'asc',
-      },
-
+      orderBy: { startsAt: 'asc' },
       include: {
         type: true,
-
-        _count: {
-          select: {
-            participants: true,
-            tasks: true,
-          },
-        },
-
+        _count: { select: { participants: true, tasks: true } },
         participants: {
           select: {
-            isAuthor: true,
-            isDistinguished: true,
-
-            activist: {
-              select: {
-                user: {
-                  select: {
-                    surname: true,
-                    name: true,
-                  },
-                },
-              },
-            },
+            isAuthor: true, isDistinguished: true,
+            activist: { select: { user: { select: { surname: true, name: true } } } },
           },
         },
       },
     });
-
     return events.map(({ participants, ...event }) => ({
       ...event,
-
       teamSummary: {
-        authors: participants
-          .filter(p => p.isAuthor)
-          .map(p =>
-            [
-              p.activist.user.surname,
-              p.activist.user.name,
-            ].join(' '),
-          ),
-
-        activeOrgs: participants.filter(
-          p => !p.isAuthor && p.isDistinguished,
-        ).length,
-
-        orgs: participants.filter(
-          p => !p.isAuthor && !p.isDistinguished,
-        ).length,
+        authors: participants.filter(p => p.isAuthor).map(p => [p.activist.user.surname, p.activist.user.name].join(' ')),
+        activeOrgs: participants.filter(p => !p.isAuthor && p.isDistinguished).length,
+        orgs: participants.filter(p => !p.isAuthor && !p.isDistinguished).length,
       },
     }));
   }
 
   async findOne(id: string, userId: string) {
     await this.requireActivist(userId);
-
     const event = await this.prisma.event.findUnique({
       where: { id },
-
       include: {
         type: true,
-
-        _count: {
-          select: {
-            participants: true,
-          },
-        },
-
-        tasks: {
-          orderBy: [
-            { sortOrder: 'asc' },
-            { createdAt: 'asc' },
-          ],
-        },
-
+        _count: { select: { participants: true } },
+        tasks: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
         participants: {
           include: {
             activist: {
@@ -361,93 +205,49 @@ export class EventsService {
     });
 
     if (!event) {
-      throw new NotFoundException(
-        'Мероприятие не найдено',
-      );
+      throw new NotFoundException('Мероприятие не найдено');
     }
 
-    return {
-      ...event,
-      permissions: await this.permissions(userId, id),
-    };
+    return { ...event, permissions: await this.permissions(userId, id) };
   }
 
   async create(data: CreateEventDto, userId: string) {
     const access = await this.getAccess(userId);
-
-    if (!access.activistId) {
-      throw new ForbiddenException(
-        'Сначала необходимо стать активистом',
-      );
-    }
-
+    if (!access.activistId) throw new ForbiddenException('Сначала необходимо стать активистом');
     const creatorId = access.activistId;
-
-    if (
-      !data.title.trim() ||
-      !data.description.trim() ||
-      !data.location.trim()
-    ) {
-      throw new BadRequestException(
-        'Название, место и описание обязательны',
-      );
+    if (!data.title.trim() || !data.description.trim() || !data.location.trim()) {
+      throw new BadRequestException('Название, место и описание обязательны');
     }
-
     const startsAt = new Date(data.startsAt);
     const endsAt = new Date(data.endsAt);
 
-    if (
-      !Number.isFinite(startsAt.getTime()) ||
-      !Number.isFinite(endsAt.getTime()) ||
-      endsAt <= startsAt
-    ) {
+    if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
       throw new BadRequestException(
         'Время окончания должно быть позже начала',
       );
     }
 
     const requested = data.participants ?? [];
-
-    if (
-      new Set(requested.map(p => p.activistId)).size !== requested.length
-    ) {
-      throw new BadRequestException(
-        'Активист добавлен несколько раз',
-      );
+    if (new Set(requested.map(p => p.activistId)).size !== requested.length) {
+      throw new BadRequestException('Активист добавлен несколько раз');
     }
-
-    // Создатель мероприятия автоматически становится автором.
     const participants = [
       ...requested.filter(p => p.activistId !== creatorId),
-
-      {
-        activistId: creatorId,
-        contribution: 'AUTHOR' as const,
-
-        eventRole: requested.find(
-          p => p.activistId === creatorId,
-        )?.eventRole,
-      },
+      { activistId: creatorId, contribution: 'AUTHOR' as const, eventRole: requested.find(p => p.activistId === creatorId)?.eventRole },
     ];
-
-    if (
-      !access.canManage &&
-      participants.some(
-        p =>
-          p.activistId !== creatorId &&
-          p.contribution === 'AUTHOR',
-      )
-    ) {
-      throw new ForbiddenException(
-        'Назначать других авторов может только управляющий',
-      );
+    if (!access.canManage && participants.some(p => p.activistId !== creatorId && p.contribution === 'AUTHOR')) {
+      throw new ForbiddenException('Назначать других авторов может только управляющий');
     }
-
     const activistIds = participants.map(
-      participant => participant.activistId,
+      (participant) => participant.activistId,
     );
 
-    if (new Set(activistIds).size !== activistIds.length) {
+    const teamIds = new Set(activistIds);
+    if (data.tasks?.some(task => task.assigneeActivistId != null && !teamIds.has(task.assigneeActivistId))) {
+      throw new BadRequestException('Ответственный за пункт плана должен входить в состав мероприятия');
+    }
+
+    if (teamIds.size !== activistIds.length) {
       throw new BadRequestException(
         'Активист добавлен в мероприятие несколько раз',
       );
@@ -456,18 +256,10 @@ export class EventsService {
     if (activistIds.length > 0) {
       const activeActivists = await this.prisma.activist.findMany({
         where: {
-          id: {
-            in: activistIds,
-          },
-
-          user: {
-            status: 'ACTIVE',
-          },
+          id: { in: activistIds },
+          user: { status: 'ACTIVE' },
         },
-
-        select: {
-          id: true,
-        },
+        select: { id: true },
       });
 
       if (activeActivists.length !== activistIds.length) {
@@ -478,39 +270,20 @@ export class EventsService {
     }
 
     return this.ratingTransaction(async tx => {
-      const type = await tx.eventType.findUnique({
-        where: {
-          id: data.typeId,
-        },
-      });
-
-      if (!type) {
-        throw new NotFoundException(
-          'Тип мероприятия не найден',
-        );
-      }
-
-      if (type.archivedAt) {
-        throw new BadRequestException(
-          'Тип мероприятия находится в архиве',
-        );
-      }
-
+      const type = await tx.eventType.findUnique({ where: { id: data.typeId } });
+      if (!type) throw new NotFoundException('Тип мероприятия не найден');
+      if (type.archivedAt) throw new BadRequestException('Тип мероприятия находится в архиве');
       const event = await tx.event.create({
         data: {
           title: data.title.trim(),
           description: data.description?.trim() || null,
           location: data.location?.trim() || null,
-
           points: type.defaultPoints,
-
           orgPercent: type.orgPercent,
           activeOrgPercent: type.activeOrgPercent,
           authorPercent: type.authorPercent,
-
           startsAt,
           endsAt,
-
           typeId: data.typeId,
           status: 'PREPARATION',
         },
@@ -520,85 +293,86 @@ export class EventsService {
         await tx.eventTask.createMany({
           data: data.tasks.map((task, index) => ({
             eventId: event.id,
-
             title: task.title.trim(),
-
-            dueAt: task.dueAt
-              ? new Date(task.dueAt)
-              : null,
-
+            dueAt: task.dueAt ? new Date(task.dueAt) : null,
             sortOrder: task.sortOrder ?? index,
+            assigneeActivistId: task.assigneeActivistId ?? null,
           })),
         });
       }
 
       if (participants.length) {
         await tx.eventParticipant.createMany({
-          data: participants.map(participant => ({
+          data: participants.map((participant) => ({
             eventId: event.id,
             activistId: participant.activistId,
-
-            isAuthor:
-              participant.contribution === 'AUTHOR',
-
-            isDistinguished:
-              participant.contribution === 'DISTINGUISHED',
-
-            eventRole:
-              participant.eventRole?.trim() || null,
+            isAuthor: participant.contribution === 'AUTHOR',
+            isDistinguished: participant.contribution === 'DISTINGUISHED',
+            eventRole: participant.eventRole?.trim() || DEFAULT_EVENT_ROLE,
           })),
         });
       }
 
-      // Начисляем баллы автору и остальным организаторам.
       await this.recalculateAwards(tx, event);
 
       return tx.event.findUniqueOrThrow({
-        where: {
-          id: event.id,
-        },
-
+        where: { id: event.id },
         include: {
           type: true,
           tasks: true,
-
-          _count: {
-            select: {
-              participants: true,
-            },
-          },
+          _count: { select: { participants: true } },
         },
       });
     });
   }
 
-  async addTask(
-    eventId: string,
-    title: string,
-    dueAt?: string,
-  ) {
+  async deleteEvent(userId: string, eventId: string) {
+    return this.ratingTransaction(async tx => {
+      await this.requireManager(userId, tx);
+
+      const event = await tx.event.findUnique({
+        where: { id: eventId },
+        select: { id: true, title: true, typeId: true },
+      });
+
+      if (!event) {
+        throw new NotFoundException('Мероприятие не найдено');
+      }
+
+      // Снимаем фактически начисленные баллы, а не пересчитываем их
+      // по текущей цене или коэффициентам. Штрафы возвращаются.
+      const participants = await tx.eventParticipant.findMany({
+        where: { eventId },
+        select: { activistId: true, awardedPoints: true },
+        orderBy: { activistId: 'asc' },
+      });
+
+      for (const participant of participants) {
+        await this.adjustRating(tx, participant.activistId, participant.awardedPoints ?? 0, 0);
+      }
+
+      // EventTask и EventParticipant удаляются каскадно по внешним ключам.
+      // Тип мероприятия, активисты и история действий сохраняются.
+      await tx.event.delete({ where: { id: eventId } });
+
+      // AuditInterceptor использует id и title для журнала удаления.
+      return { success: true as const, ...event };
+    });
+  }
+
+  async addTask(eventId: string, title: string, dueAt?: string) {
     const event = await this.prisma.event.findUnique({
-      where: {
-        id: eventId,
-      },
+      where: { id: eventId },
     });
 
     if (!event) {
-      throw new NotFoundException(
-        'Мероприятие не найдено',
-      );
+      throw new NotFoundException('Мероприятие не найдено');
     }
 
     const lastTask = await this.prisma.eventTask.findFirst({
       where: { eventId },
-
-      orderBy: {
-        sortOrder: 'desc',
-      },
-
-      select: {
-        sortOrder: true,
-      },
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
     });
 
     return this.prisma.eventTask.create({
@@ -617,41 +391,26 @@ export class EventsService {
     data: UpdateEventTaskDto,
   ) {
     const updated = await this.prisma.eventTask.updateMany({
-      where: {
-        id: taskId,
-        eventId,
-      },
-
-      data: {
-        status: data.status,
-      },
+      where: { id: taskId, eventId },
+      data: { status: data.status },
     });
 
     if (!updated.count) {
-      throw new NotFoundException(
-        'Пункт плана не найден',
-      );
+      throw new NotFoundException('Пункт плана не найден');
     }
 
     return this.prisma.eventTask.findUniqueOrThrow({
-      where: {
-        id: taskId,
-      },
+      where: { id: taskId },
     });
   }
 
   async deleteTask(eventId: string, taskId: string) {
     const deleted = await this.prisma.eventTask.deleteMany({
-      where: {
-        id: taskId,
-        eventId,
-      },
+      where: { id: taskId, eventId },
     });
 
     if (!deleted.count) {
-      throw new NotFoundException(
-        'Пункт плана не найден',
-      );
+      throw new NotFoundException('Пункт плана не найден');
     }
 
     return { success: true };
@@ -659,232 +418,90 @@ export class EventsService {
 
   private async assertTeamChange(
     db: Prisma.TransactionClient,
-    userId: string,
-    eventId: string,
-    activistId: string,
-    contribution?: EventContribution,
+    userId: string, eventId: string, activistId: string, contribution?: EventContribution,
   ) {
-    const event = await db.event.findUnique({
-      where: {
-        id: eventId,
-      },
-    });
-
-    if (!event) {
-      throw new NotFoundException(
-        'Мероприятие не найдено',
-      );
-    }
-
-    // Завершённые мероприятия редактируются.
-    // Отменённые мероприятия пока остаются закрытыми.
+    const event = await db.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new NotFoundException('Мероприятие не найдено');
     if (event.status === 'CANCELLED') {
-      throw new ConflictException(
-        'Мероприятие отменено',
-      );
+      throw new ConflictException('Мероприятие отменено');
     }
-
     const existing = await db.eventParticipant.findUnique({
-      where: {
-        eventId_activistId: {
-          eventId,
-          activistId,
-        },
-      },
+      where: { eventId_activistId: { eventId, activistId } },
     });
-
-    const permissions = await this.permissions(
-      userId,
-      eventId,
-      db,
-    );
-
-    if (!permissions.canEditTeam) {
-      throw new ForbiddenException(
-        'Нет права менять состав',
-      );
+    const permissions = await this.permissions(userId, eventId, db);
+    if (!permissions.canEditTeam) throw new ForbiddenException('Нет права менять состав');
+    if (!permissions.canManage && (existing?.isAuthor || contribution === 'AUTHOR')) {
+      throw new ForbiddenException('Изменять метку автора может только управляющий');
     }
-
-    if (
-      !permissions.canManage &&
-      (existing?.isAuthor || contribution === 'AUTHOR')
-    ) {
-      throw new ForbiddenException(
-        'Изменять метку автора может только управляющий',
-      );
-    }
-
-    return {
-      event,
-      existing,
-    };
+    return { event, existing };
   }
 
-  // Добавление организатора или изменение его метки.
   async saveParticipant(
-    eventId: string,
-    activistId: string,
-    contribution: EventContribution,
-    eventRole: string | undefined,
-    userId: string,
+    eventId: string, activistId: string, contribution: EventContribution,
+    eventRole: string | undefined, userId: string,
   ) {
     return this.ratingTransaction(async tx => {
       const { event, existing } = await this.assertTeamChange(
-        tx,
-        userId,
-        eventId,
-        activistId,
-        contribution,
+        tx, userId, eventId, activistId, contribution,
       );
 
       const activist = await tx.activist.findFirst({
-        where: {
-          id: activistId,
-
-          user: {
-            status: 'ACTIVE',
-          },
-        },
-
-        select: {
-          id: true,
-        },
+        where: { id: activistId, user: { status: 'ACTIVE' } },
+        select: { id: true },
       });
-
-      if (!activist) {
-        throw new NotFoundException(
-          'Активист не найден',
-        );
-      }
+      if (!activist) throw new NotFoundException('Активист не найден');
 
       const flags = {
         isAuthor: contribution === 'AUTHOR',
-
-        isDistinguished:
-          contribution === 'DISTINGUISHED',
-
-        eventRole:
-          eventRole?.trim() || null,
+        isDistinguished: contribution === 'DISTINGUISHED',
+        eventRole: (eventRole === undefined ? existing?.eventRole : eventRole)?.trim() || DEFAULT_EVENT_ROLE,
       };
-
       const previous = existing?.awardedPoints ?? 0;
       const next = this.calculateAward(event, flags);
 
       const participant = await tx.eventParticipant.upsert({
-        where: {
-          eventId_activistId: {
-            eventId,
-            activistId,
-          },
-        },
-
-        create: {
-          eventId,
-          activistId,
-          ...flags,
-          awardedPoints: next,
-        },
-
-        update: {
-          ...flags,
-          awardedPoints: next,
-        },
+        where: { eventId_activistId: { eventId, activistId } },
+        create: { eventId, activistId, ...flags, awardedPoints: next },
+        update: { ...flags, awardedPoints: next },
       });
-
-      await this.adjustRating(
-        tx,
-        activistId,
-        previous,
-        next,
-      );
-
+      await this.adjustRating(tx, activistId, previous, next);
       return participant;
     });
   }
 
-  // Удаление организатора с аннулированием его баллов.
-  async removeParticipant(
-    eventId: string,
-    activistId: string,
-    userId: string,
-  ) {
+  async removeParticipant(eventId: string, activistId: string, userId: string) {
     return this.ratingTransaction(async tx => {
-      const { existing } = await this.assertTeamChange(
-        tx,
-        userId,
-        eventId,
-        activistId,
-      );
-
-      if (!existing) {
-        throw new NotFoundException(
-          'Участник мероприятия не найден',
-        );
-      }
+      const { existing } = await this.assertTeamChange(tx, userId, eventId, activistId);
+      if (!existing) throw new NotFoundException('Участник мероприятия не найден');
 
       await tx.eventParticipant.delete({
-        where: {
-          eventId_activistId: {
-            eventId,
-            activistId,
-          },
-        },
+        where: { eventId_activistId: { eventId, activistId } },
       });
-
-      await this.adjustRating(
-        tx,
-        activistId,
-        existing.awardedPoints ?? 0,
-        0,
-      );
-
-      return {
-        success: true,
-      };
+      await tx.eventTask.updateMany({
+        where: { eventId, assigneeActivistId: activistId },
+        data: { assigneeActivistId: null },
+      });
+      await this.adjustRating(tx, activistId, existing.awardedPoints ?? 0, 0);
+      return { success: true };
     });
   }
 
   async getTypes(userId: string) {
     await this.requireActivist(userId);
-
-    return this.prisma.eventType.findMany({
-      where: {
-        archivedAt: null,
-      },
-
-      orderBy: {
-        name: 'asc',
-      },
-    });
+    return this.prisma.eventType.findMany({ where: { archivedAt: null }, orderBy: { name: 'asc' } });
   }
 
   async getManagedTypes(userId: string) {
     await this.requireManager(userId);
-
     return this.prisma.eventType.findMany({
-      orderBy: {
-        name: 'asc',
-      },
-
-      include: {
-        _count: {
-          select: {
-            events: true,
-          },
-        },
-      },
+      orderBy: [{ name: 'asc' }],
+      include: { _count: { select: { events: true } } },
     });
   }
 
   private typeData(data: SaveEventTypeDto) {
     const name = data.name.trim();
-
-    if (!name) {
-      throw new BadRequestException(
-        'Введите название типа мероприятия',
-      );
-    }
-
+    if (!name) throw new BadRequestException('Введите название типа мероприятия');
     return {
       name,
       defaultPoints: data.defaultPoints,
@@ -895,74 +512,33 @@ export class EventsService {
   }
 
   private handleTypeConflict(error: unknown): never {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      throw new ConflictException(
-        'Тип с таким названием уже существует. Проверьте также архив.',
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new ConflictException('Тип с таким названием уже существует. Проверьте также архив.');
     }
-
     throw error;
   }
 
-  async createType(
-    userId: string,
-    data: SaveEventTypeDto,
-  ) {
+  async createType(userId: string, data: SaveEventTypeDto) {
     await this.requireManager(userId);
-
     try {
       return await this.prisma.eventType.create({
         data: this.typeData(data),
-
-        include: {
-          _count: {
-            select: {
-              events: true,
-            },
-          },
-        },
+        include: { _count: { select: { events: true } } },
       });
     } catch (error) {
       return this.handleTypeConflict(error);
     }
   }
 
-  async updateType(
-    userId: string,
-    id: string,
-    data: SaveEventTypeDto,
-  ) {
+  async updateType(userId: string, id: string, data: SaveEventTypeDto) {
     await this.requireManager(userId);
-
     try {
       const updated = await this.prisma.eventType.updateMany({
-        where: {
-          id,
-          archivedAt: null,
-        },
-
-        data: this.typeData(data),
+        where: { id, archivedAt: null }, data: this.typeData(data),
       });
-
-      if (!updated.count) {
-        throw new NotFoundException(
-          'Активный тип мероприятия не найден',
-        );
-      }
-
+      if (!updated.count) throw new NotFoundException('Активный тип мероприятия не найден');
       return this.prisma.eventType.findUniqueOrThrow({
-        where: { id },
-
-        include: {
-          _count: {
-            select: {
-              events: true,
-            },
-          },
-        },
+        where: { id }, include: { _count: { select: { events: true } } },
       });
     } catch (error) {
       return this.handleTypeConflict(error);
@@ -971,212 +547,111 @@ export class EventsService {
 
   async archiveType(userId: string, id: string) {
     await this.requireManager(userId);
-
     try {
       return await this.prisma.$transaction(async tx => {
         const type = await tx.eventType.findUnique({
           where: { id },
-
-          include: {
-            _count: {
-              select: {
-                events: true,
-              },
-            },
-          },
+          include: { _count: { select: { events: true } } },
         });
+        if (!type) throw new NotFoundException('Тип мероприятия не найден');
 
-        if (!type) {
-          throw new NotFoundException(
-            'Тип мероприятия не найден',
-          );
-        }
-
-        // Неиспользуемый тип удаляется навсегда.
+        // Unused types can be removed entirely, including previously archived ones.
         if (type._count.events === 0) {
-          await tx.eventType.delete({
-            where: { id },
-          });
-
-          return {
-            ...type,
-            deleted: true,
-          };
+          await tx.eventType.delete({ where: { id } });
+          return { ...type, deleted: true };
         }
 
-        if (type.archivedAt) {
-          return {
-            ...type,
-            deleted: false,
-          };
-        }
-
-        // Используемый тип сохраняется для истории.
+        // Preserve the type and all existing event relations.
+        if (type.archivedAt) return { ...type, deleted: false };
         const archived = await tx.eventType.update({
           where: { id },
-
-          data: {
-            archivedAt: new Date(),
-          },
-
-          include: {
-            _count: {
-              select: {
-                events: true,
-              },
-            },
-          },
+          data: { archivedAt: new Date() },
+          include: { _count: { select: { events: true } } },
         });
-
-        return {
-          ...archived,
-          deleted: false,
-        };
+        return { ...archived, deleted: false };
       }, { isolationLevel: 'Serializable' });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2034' || error.code === 'P2003')
-      ) {
-        throw new ConflictException(
-          'Данные типа изменились. Обновите страницу и повторите удаление.',
-        );
+      if (error instanceof Prisma.PrismaClientKnownRequestError &&
+          (error.code === 'P2034' || error.code === 'P2003')) {
+        throw new ConflictException('Данные типа изменились. Обновите страницу и повторите удаление.');
       }
-
       throw error;
     }
   }
 
   async restoreType(userId: string, id: string) {
     await this.requireManager(userId);
-
     const updated = await this.prisma.eventType.updateMany({
-      where: {
-        id,
-        archivedAt: { not: null },
-      },
-
-      data: {
-        archivedAt: null,
-      },
+      where: { id, archivedAt: { not: null } }, data: { archivedAt: null },
     });
-
-    if (!updated.count) {
-      throw new NotFoundException(
-        'Архивный тип мероприятия не найден',
-      );
-    }
-
+    if (!updated.count) throw new NotFoundException('Архивный тип мероприятия не найден');
     return this.prisma.eventType.findUniqueOrThrow({
-      where: { id },
-
-      include: {
-        _count: {
-          select: {
-            events: true,
-          },
-        },
-      },
+      where: { id }, include: { _count: { select: { events: true } } },
     });
   }
 
-  async saveTypeRating(
-    userId: string,
-    id: string,
-    data: SaveEventTypeRatingDto,
-  ) {
+  async saveTypeRating(userId: string, id: string, data: SaveEventTypeRatingDto) {
     await this.requireManager(userId);
-
     const updated = await this.prisma.eventType.updateMany({
-      where: {
-        id,
-        archivedAt: null,
-      },
-
-      data: {
-        defaultPoints: data.defaultPoints,
-        orgPercent: data.orgPercent,
-        activeOrgPercent: data.activeOrgPercent,
-        authorPercent: data.authorPercent,
+      where: { id, archivedAt: null }, data: {
+        defaultPoints: data.defaultPoints, orgPercent: data.orgPercent,
+        activeOrgPercent: data.activeOrgPercent, authorPercent: data.authorPercent,
       },
     });
-
-    if (!updated.count) {
-      throw new NotFoundException(
-        'Тип мероприятия не найден',
-      );
-    }
-
-    return this.prisma.eventType.findUniqueOrThrow({
-      where: { id },
-    });
+    if (!updated.count) throw new NotFoundException('Тип мероприятия не найден');
+    return this.prisma.eventType.findUniqueOrThrow({ where: { id } });
   }
 
-  // Изменение стоимости мероприятия.
-  // Все организаторы автоматически получают перерасчёт.
-  async updatePoints(
-    userId: string,
-    id: string,
-    points: number,
-  ) {
+  async updatePoints(userId: string, id: string, points: number) {
     return this.ratingTransaction(async tx => {
       await this.requireManager(userId, tx);
-
-      const event = await tx.event.findUnique({
-        where: { id },
-      });
-
-      if (!event) {
-        throw new NotFoundException(
-          'Мероприятие не найдено',
-        );
-      }
-
+      const event = await tx.event.findUnique({ where: { id } });
+      if (!event) throw new NotFoundException('Мероприятие не найдено');
       if (event.status === 'CANCELLED') {
-        throw new ConflictException(
-          'Мероприятие отменено',
-        );
+        throw new ConflictException('Мероприятие отменено');
       }
-
-      const updated = await tx.event.update({
-        where: { id },
-
-        data: {
-          points,
-        },
-      });
-
+      const updated = await tx.event.update({ where: { id }, data: { points } });
       await this.recalculateAwards(tx, updated);
-
       return updated;
     });
   }
 
-  // Старый API сохраняется для совместимости.
-  // Теперь он только пересчитывает баллы,
-  // не завершает мероприятие и ничего не блокирует.
+  async updateCoefficients(userId: string, id: string, dto: UpdateEventCoefficientsDto) {
+    const data = {
+      ...(dto.orgPercent !== undefined ? { orgPercent: dto.orgPercent } : {}),
+      ...(dto.activeOrgPercent !== undefined ? { activeOrgPercent: dto.activeOrgPercent } : {}),
+      ...(dto.authorPercent !== undefined ? { authorPercent: dto.authorPercent } : {}),
+    };
+
+    if (Object.keys(data).length === 0 || Object.values(data).some(
+      value => typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1000,
+    )) {
+      throw new BadRequestException('Укажите коэффициент от 0 до 1000');
+    }
+
+    return this.ratingTransaction(async tx => {
+      await this.requireManager(userId, tx);
+      const event = await tx.event.findUnique({ where: { id } });
+      if (!event) throw new NotFoundException('Мероприятие не найдено');
+      if (event.status === 'CANCELLED') throw new ConflictException('Мероприятие отменено');
+
+      const updated = await tx.event.update({ where: { id }, data });
+      await this.recalculateAwards(tx, updated);
+      return updated;
+    });
+  }
+
+  // Старый API остаётся совместимым: только идемпотентный перерасчёт,
+  // без закрытия мероприятия и без изменения его статуса.
   async finalizeRating(userId: string, id: string) {
     return this.ratingTransaction(async tx => {
       await this.requireManager(userId, tx);
-
-      const event = await tx.event.findUnique({
-        where: { id },
-      });
-
-      if (!event) {
-        throw new NotFoundException(
-          'Мероприятие не найдено',
-        );
-      }
-
+      const event = await tx.event.findUnique({ where: { id } });
+      if (!event) throw new NotFoundException('Мероприятие не найдено');
       if (event.status === 'CANCELLED') {
-        throw new ConflictException(
-          'Мероприятие отменено',
-        );
+        throw new ConflictException('Мероприятие отменено');
       }
-
       await this.recalculateAwards(tx, event);
-
       return event;
     });
   }

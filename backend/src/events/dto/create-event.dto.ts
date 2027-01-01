@@ -14,6 +14,7 @@ import {
   Min,
   MinLength,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
 
 export type EventContribution =
@@ -30,6 +31,10 @@ export class CreateEventTaskDto {
   @IsOptional()
   @IsDateString()
   dueAt?: string;
+
+  @IsOptional()
+  @IsUUID()
+  assigneeActivistId?: string;
 
   @IsInt()
   @Min(0)
@@ -130,6 +135,26 @@ export class UpdateEventPointsDto {
   points!: number;
 }
 
+
+export class UpdateEventCoefficientsDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  orgPercent?: number;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  activeOrgPercent?: number;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  authorPercent?: number;
+}
 
 export class SaveEventTypeDto extends SaveEventTypeRatingDto {
   @IsString()

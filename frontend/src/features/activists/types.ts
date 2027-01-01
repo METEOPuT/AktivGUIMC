@@ -11,6 +11,9 @@ export interface Activist {
     patronymic: string | null;
     tg: string;
     email: string;
+    departments?: {
+      department: { id: string; name: string; color: string };
+    }[];
   };
 }
 

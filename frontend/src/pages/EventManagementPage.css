@@ -1,16 +1,12 @@
 .event-admin {
   min-width: 0;
 }
-
-/* Вкладки */
-
 .event-admin__tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 24px;
 }
-
 .event-admin__tabs button {
   padding: 12px 20px;
   border: 1px solid var(--color-border);
@@ -20,46 +16,51 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
 }
-
 .event-admin__tabs button.is-active {
   background: var(--blue-50);
   color: var(--blue-800);
   border-color: var(--blue-100);
 }
-
-/* Описание раздела */
-
 .event-admin__hint {
-  margin: 0 0 24px;
   color: var(--color-text-secondary);
   line-height: 1.5;
+  margin: 0 0 24px;
 }
-
-/* Списки типов и мероприятий */
-
-.event-admin__types,
-.event-admin__events {
+.event-admin__types, .event-admin__events {
   display: grid;
   gap: 18px;
 }
-
-/* Карточка типа мероприятия */
-
 .event-admin__type {
-  min-width: 0;
   padding: 20px;
   border: 1px solid var(--color-border);
   border-radius: 18px;
 }
-
 .event-admin__type h3 {
   margin: 0 0 16px;
   color: var(--color-text);
+}
+.event-admin__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.event-admin__type-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.event-admin__type-footer .management__error,
+.event-admin__type-footer .management__success {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .event-admin__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .event-admin__heading,
@@ -71,130 +72,45 @@
   gap: 12px;
   margin-bottom: 16px;
 }
-
 .event-admin__heading h2,
 .event-admin__type-heading h3 {
   margin: 0;
 }
-
+.event-admin__name {
+  margin-bottom: 16px;
+}
 .event-admin__type-meta {
   color: var(--color-text-secondary);
   font-size: 13px;
 }
-
-/* Поля редактирования */
-
-.event-admin__name {
-  margin-bottom: 16px;
-}
-
-.event-admin__fields {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-/* Нижняя часть карточки */
-
-.event-admin__type-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.event-admin__type-footer .management__error,
-.event-admin__type-footer .management__success {
-  margin: 0;
-}
-
-/* Кнопка удаления */
-
-.event-admin__archive {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 11px 22px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--red-500);
-  color: var(--white);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    opacity 160ms ease;
-}
-
-.event-admin__archive:hover:not(:disabled) {
-  background: var(--red-800);
-}
-
-.event-admin__archive:active:not(:disabled) {
-  background: var(--red-900);
-}
-
-.event-admin__archive:focus-visible {
-  outline: 2px solid var(--red-500);
-  outline-offset: 3px;
-}
-
-.event-admin__archive:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Архив типов */
-
 .event-admin__type.is-archived {
   background: var(--color-background);
 }
-
 .event-admin__archive-section {
   margin-top: 32px;
   padding-top: 24px;
   border-top: 1px solid var(--color-border);
 }
-
-/* Управление мероприятиями */
-
+.event-admin__archive {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--red-500);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.event-admin__archive:hover:not(:disabled) {
+  background: var(--red-800);
+}
+.event-admin__archive:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .event-admin__event-actions {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 20px;
-}
-
-/* Адаптивность */
-
-@media (max-width: 720px) {
-  .event-admin__fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .event-admin__type {
-    padding: 16px;
-  }
-
-  .event-admin__type-footer {
-    gap: 8px;
-  }
-
-  .event-admin__type-footer .event-admin__archive,
-  .event-admin__type-footer .management__button,
-  .event-admin__type-footer .management__secondary-button {
-    flex: 1 1 auto;
-  }
-
-  .event-admin__archive {
-    padding-inline: 16px;
-  }
 }

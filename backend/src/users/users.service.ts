@@ -143,6 +143,13 @@ export class UsersService {
             patronymic: true,
             tg: true,
             email: true,
+            departments: {
+              orderBy: [{ department: { name: 'asc' } }, { departmentId: 'asc' }],
+              take: 1,
+              select: {
+                department: { select: { id: true, name: true, color: true } },
+              },
+            },
           },
         },
       },
